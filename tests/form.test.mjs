@@ -127,8 +127,32 @@ test("a name and an author are short texts with nothing hidden", () => {
     assert.equal(why({ name }), "text", JSON.stringify(name));
     assert.equal(why({ author: name }), "text", JSON.stringify(name));
   }
-  for (const name of ["ルナ 🌙", "👩‍🎤", "می‌خواهم"])
+  // Blanks and marks that are not seen, alone and after a name.
+  for (const code of [
+    0x34f, 0x115f, 0x1160, 0x17b4, 0x17b5, 0x180e, 0x200c, 0x2800, 0x3164, 0xfe0f, 0xffa0, 0xfff9,
+    0x1d173, 0x1d17a, 0xe0000, 0xe0001, 0xe0041, 0xe0fff, 0xe000, 0xfdd0,
+  ]) {
+    for (const name of [String.fromCodePoint(code), `Ana${String.fromCodePoint(code)}`]) {
+      assert.equal(why({ name }), "text", code.toString(16));
+    }
+  }
+  // Two of them after a letter that needs one.
+  assert.equal(why({ name: "🌙\ufe0f\ufe0f" }), "text");
+  assert.equal(why({ name: "👩\u200d\u200d🎤" }), "text");
+  for (const name of [
+    "ルナ 🌙",
+    "👩\u200d🎤",
+    "❤\ufe0f 1\ufe0f\u20e3",
+    "می\u200cخواهم",
+    "Nguye\u0302\u0303n",
+    "क्\u200dष",
+    "นํ้า",
+    "\u1820\u180e\u1820",
+    "葛\u{e0100}",
+    "Zoë 太郎 달",
+  ]) {
     assert.equal(readForm(body({ name })).name, name);
+  }
   // Strange, but only a name: who shows it takes care of it.
   assert.equal(readForm(body({ name: "<img> @someone" })).name, "<img> @someone");
 });

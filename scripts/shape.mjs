@@ -1,5 +1,6 @@
 // Checks that a value has the shape it should, and gives a new one with only that, always in the same
 // order. What is not expected is an error, not something to leave out.
+import { hasHidden, isSeen } from "./unseen.mjs";
 
 export class Senseless extends Error {}
 
@@ -7,20 +8,14 @@ const no = (at, what) => {
   throw new Senseless(`${at || "it"} ${what}`);
 };
 
-/** Invisible or misleading characters: controls, the ones that turn a text around, line breaks. The
- * two that join letters stay: some alphabets and emojis need them. */
-const HIDDEN = /[\p{Cc}\p{Co}\p{Cs}\p{Zl}\p{Zp}]|(?![\u200c\u200d])\p{Cf}/u;
-/** But a text of nothing else is empty for ymd, that would refuse it. */
-const SEEN = /[\p{L}\p{N}\p{P}\p{S}]/u;
-
 export const TEXT = 40;
 
 export const isText = (value) =>
   typeof value === "string" &&
-  SEEN.test(value) &&
+  isSeen(value) &&
   value === value.trim() &&
   [...value].length <= TEXT &&
-  !HIDDEN.test(value);
+  !hasHidden(value);
 
 export const text = (value, at) => (isText(value) ? value : no(at, "is not a short text"));
 
