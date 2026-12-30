@@ -67,18 +67,19 @@ function commandsOf(text) {
 }
 
 /** What a condition of a workflow says, with these values. */
-function holds(condition, { github, vars = {}, needs = {}, steps = {} }) {
-  const contains = (all, one) => (all ?? "").includes(one);
+function holds(condition, { github, vars = {}, needs = {}, cancelled = false }) {
   const code = condition
+    .replace(/^\$\{\{|\}\}$/g, "")
     .replaceAll("labels.*.name", "labels.map((label) => label.name)")
     .replace(/(?<![!=])==(?!=)/g, "===");
-  return new Function("contains", "github", "vars", "needs", "steps", `return ${code}`)(
-    contains,
+  const known = {
     github,
     vars,
     needs,
-    steps,
-  );
+    cancelled: () => cancelled,
+    contains: (all, one) => (all ?? "").includes(one),
+  };
+  return new Function(...Object.keys(known), `return ${code}`)(...Object.values(known));
 }
 const conditionOf = (job) =>
   JOBS[job]
@@ -147,6 +148,23 @@ test("the page is only made of what was accepted in the review", () => {
   assert(path.endsWith(`/${name}`));
   // In a zip the browser would not open it.
   assert.match(JOBS["propose.yml show"], /^ {10}archive: false$/m);
+});
+
+test("whoever proposes gets an answer, also when something fails", () => {
+  const answered = (review, more) =>
+    holds(conditionOf("propose.yml answer"), { needs: { review: { result: review } }, ...more });
+  assert(answered("success") && answered("failure"));
+  assert(!answered("skipped"));
+  assert(!answered("success", { cancelled: true }));
+
+  const ended = (ready, publish, more) => {
+    const needs = { answer: { outputs: { ready } }, publish: { result: publish } };
+    return holds(conditionOf("propose.yml close"), { needs, ...more });
+  };
+  assert(ended("true", "success") && ended("true", "failure"));
+  assert(!ended("false", "skipped") && !ended("true", "skipped"));
+  // Another review took its place, and says its own.
+  assert(!ended("true", "cancelled", { cancelled: true }));
 });
 
 test("a character is only withdrawn with what is in main", () => {
