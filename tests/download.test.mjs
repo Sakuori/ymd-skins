@@ -14,6 +14,7 @@ test("GitHub sends to its own servers, and it is followed", async (t) => {
   const github = await files(t, { [ADDRESS]: STORE, [STORE]: Buffer.from("a picture") });
   assert.equal(String(await download(ADDRESS, 100, github.fetch)), "a picture");
   assert.deepEqual(github.asked, [ADDRESS, STORE]);
+  assert.deepEqual(github.left, ["close", "close"]);
 });
 
 test("a redirect to somewhere else is not followed", async (t) => {

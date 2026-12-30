@@ -17,6 +17,10 @@ const HOSTS = [
 const HOPS = 5;
 const PATIENCE = 60_000;
 
+/** A program that is waited for stops all the rest, and then a connection that was left open can be
+ * closed on the other side without anybody noticing: the next question would fail. */
+export const ALONE = { connection: "close" };
+
 /** `fetch` is another one only in the tests. */
 export async function download(address, most, fetch = globalThis.fetch) {
   const signal = AbortSignal.timeout(PATIENCE);
@@ -25,7 +29,7 @@ export async function download(address, most, fetch = globalThis.fetch) {
     if (url.protocol !== "https:" || url.port || url.username || !HOSTS.includes(url.hostname)) {
       throw new Error("It goes out of GitHub");
     }
-    const answer = await fetch(url.href, { redirect: "manual", signal });
+    const answer = await fetch(url.href, { redirect: "manual", signal, headers: ALONE });
     const next = answer.headers.get("location");
     if (answer.status >= 300 && answer.status < 400 && next) {
       await answer.body?.cancel();

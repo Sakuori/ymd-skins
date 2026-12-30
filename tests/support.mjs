@@ -176,19 +176,21 @@ export async function serve(t, answer) {
 }
 
 /** The files of github.com and its other servers: `files` says what each address gives, its bytes or
- * the address it sends to. `asked` has the ones that were asked for. */
+ * the address it sends to. `asked` has the ones that were asked for, and `left` what each question said
+ * to do with its connection. */
 export async function files(t, files) {
-  const asked = [];
+  const [asked, left] = [[], []];
   const base = await serve(t, (request, response) => {
     const address = `https:/${request.url}`;
     asked.push(address);
+    left.push(request.headers.connection);
     const file = files[address];
     if (typeof file === "string") response.writeHead(302, { location: file }).end();
     else if (file) response.writeHead(200).end(file);
     else response.writeHead(404).end();
   });
   const get = (address, options) => fetch(address.replace("https:/", base), options);
-  return { asked, fetch: get };
+  return { asked, left, fetch: get };
 }
 
 const ROUTE =

@@ -1,4 +1,5 @@
 // The few things that are asked to GitHub about a proposal.
+import { ALONE } from "./download.mjs";
 import { need } from "./run.mjs";
 
 const OURS = "<!-- ymd-skins -->";
@@ -27,9 +28,7 @@ export class GitHub {
         authorization: `Bearer ${this.token}`,
         "x-github-api-version": "2022-11-28",
         "user-agent": "ymd-skins",
-        // While git works nothing else does, and an open connection can be closed on the other side
-        // without anybody noticing until the next question fails.
-        connection: "close",
+        ...ALONE,
       },
       body: body && JSON.stringify(body),
       signal: AbortSignal.timeout(30_000),
