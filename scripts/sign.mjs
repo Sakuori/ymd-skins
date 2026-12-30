@@ -35,9 +35,9 @@ export function sign(text, { key, password, comment, command }) {
       ],
       { input: `${password}\n`, env: littleEnv(), encoding: "utf8" },
     );
-    if (run.error) throw run.error;
-    if (run.status !== 0)
-      throw new Error("minisign did not sign: is it the key, and its password?");
+    if (run.status !== 0) {
+      throw run.error ?? new Error("minisign did not sign: is it the key, and its password?");
+    }
     return readFileSync(signature, "utf8");
   } finally {
     rmSync(folder, { recursive: true, force: true });

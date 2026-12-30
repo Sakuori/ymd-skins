@@ -47,12 +47,14 @@ export const EMPTY = { version: 1, number: 0, characters: [], withdrawn: [] };
 /** The number of the proposal of a character. */
 export const proposalOf = (id) => Number(id.slice(id.lastIndexOf("-") + 1));
 
-const inOrder = (a, b) => proposalOf(a) - proposalOf(b) || (a < b ? -1 : a > b ? 1 : 0);
+const inOrder = (a, b) => proposalOf(a) - proposalOf(b);
 
 function check(value) {
   const list = shape(value);
-  const ids = [...list.characters.map((one) => one.id), ...list.withdrawn];
-  if (new Set(ids).size !== ids.length) throw new Error("An id is twice in the list");
+  // Each one gives only one character, so its number is enough to know it.
+  const proposals = [...list.characters.map((one) => one.id), ...list.withdrawn].map(proposalOf);
+  if (new Set(proposals).size !== proposals.length)
+    throw new Error("A proposal is twice in the list");
   return list;
 }
 

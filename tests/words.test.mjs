@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { WHYS, PIECES } from "../scripts/fault.mjs";
+import { Fault, WHYS, PIECES } from "../scripts/fault.mjs";
 import { quoted, slug } from "../scripts/text.mjs";
 import { good, wrong } from "../scripts/words.mjs";
 
@@ -40,6 +40,7 @@ test("the answer has nothing of the proposal without quoting", () => {
 });
 
 test("each fault has its words", () => {
+  assert.throws(() => new Fault("another"), /does not exist/);
   for (const why of WHYS) {
     assert.match(wrong({ why }), /\S[^]+\n\n_\S/);
     for (const piece of PIECES) assert(!wrong({ why, piece }).includes("undefined"));

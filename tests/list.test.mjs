@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   EMPTY,
   ID,
+  SMALL,
   WEIGHT,
   add,
   fullness,
@@ -58,10 +59,16 @@ test("the list is always written the same way", () => {
 test("a list that ymd would refuse is not written", () => {
   const list = add(EMPTY, "luna-9", luna);
   const [one] = list.characters;
+  const heavy = png(300, 300, { rows: randomBytes((300 * 4 + 1) * 300) });
+  assert(heavy.length > SMALL);
+  const loose = [16, 17, 18]
+    .map((side) => png(side, side).toString("base64"))
+    .find((one) => one.endsWith("="));
   for (const [change, why] of [
     [{ characters: Array(501).fill(one) }, /500 characters/],
     [{ characters: [one, one] }, /twice/],
     [{ withdrawn: ["luna-9"] }, /twice/],
+    [{ withdrawn: ["sol-9"] }, /twice/],
     [{ number: -1 }, /number/],
     [{ number: 1.5 }, /number/],
     [{ version: 2 }, /version/],
@@ -71,6 +78,9 @@ test("a list that ymd would refuse is not written", () => {
     [{ characters: [{ ...one, bytes: 1_000_001 }] }, /number/],
     [{ characters: [{ ...one, sha256: "x" }] }, /a sum/],
     [{ characters: [{ ...one, small: "data:image/png;base64,AAAA" }] }, /a picture/],
+    [{ characters: [{ ...one, small: heavy.toString("base64") }] }, /wrong picture/],
+    // The same bytes written in another way: the list has to be only one text.
+    [{ characters: [{ ...one, small: loose.replace(/.(=+)$/, "/$1") }] }, /wrong picture/],
     [{ characters: [{ ...one, small: png(600, 10).toString("base64") }] }, /wrong size/],
   ]) {
     assert.throws(() => writeList({ ...list, ...change }), why);

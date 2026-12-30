@@ -80,6 +80,15 @@ test("a sheet is only a picture", () => {
   const good = png(20, 10);
   const damaged = Buffer.from(good);
   damaged[20] ^= 1;
+  /** With another header: it goes from its byte 16, and its sum after it. */
+  const headed = (at, value) => {
+    const head = Buffer.from(good.subarray(16, 29));
+    head[at] = value;
+    return Buffer.concat([good.subarray(0, 8), chunk("IHDR", head), good.subarray(33)]);
+  };
+  const longer = Buffer.from(good);
+  longer.writeUInt32BE(1000, 33);
+  const wide = chunk("IHDR", Buffer.concat([good.subarray(16, 29), Buffer.alloc(1)]));
   for (const [picture, why] of [
     [Buffer.from("<svg/>"), /Not a PNG/],
     [png(20, 10, { extra: [text] }), /more than the picture/],
@@ -87,6 +96,14 @@ test("a sheet is only a picture", () => {
     [Buffer.concat([good, Buffer.from("PK\x03\x04")]), /cut/],
     [Buffer.concat([good, chunk("IDAT", Buffer.alloc(0))]), /out of order/],
     [good.subarray(0, -4), /cut/],
+    [Buffer.concat([good, Buffer.from("PK")]), /cut/],
+    [longer, /cut/],
+    [Buffer.concat([good.subarray(0, 8), wide, good.subarray(33)]), /wrong header/],
+    // Another compression, another filter, interlaced, and a kind of color that there is not.
+    ...[10, 11, 12].map((at) => [headed(at, 1), /not used/]),
+    [headed(9, 5), /not used/],
+    [headed(3, 0), /wrong size/],
+    [headed(7, 0), /wrong size/],
     [damaged, /damaged/],
     [png(2000, 10), /wrong size/],
     [png(20, 10, { depth: 16 }), /not used/],

@@ -236,6 +236,7 @@ test("a new key continues the gallery of the old one", async (t) => {
   await send(issues[0]);
   const fresh = keyPair();
   await assert.rejects(signAgain({ ...place, ...fresh }), /another key/);
+  assert.throws(() => readGallery({ ...place, publicKey: null }), /no gallery\.pub/);
   await signAgain({ ...place, ...fresh, oldKey: keys.publicKey });
   assert.deepEqual([list().number, list().characters.length], [2, 1]);
   const file = unpack(git(remote, "show", "gallery:gallery.json"));

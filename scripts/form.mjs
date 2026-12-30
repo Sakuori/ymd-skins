@@ -51,7 +51,6 @@ function sections(body) {
 }
 
 function addressIn(field) {
-  if (!field) throw new Fault("sheet");
   const count = (what) => field.split(what).length - 1;
   // One line, with one address and one picture or link at most, whatever way GitHub writes it.
   if (field.includes("\n") || count("//") !== 1 || count("](") + count("src=") > 1) {

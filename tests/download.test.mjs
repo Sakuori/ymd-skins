@@ -35,6 +35,8 @@ test("a redirect to somewhere else is not followed", async (t) => {
 test("a redirect that never ends is left", async (t) => {
   const github = await files(t, { [ADDRESS]: ADDRESS });
   await assert.rejects(download(ADDRESS, 100, github.fetch), /one address to another/);
+  const nowhere = async () => new Response(null, { status: 302 });
+  await assert.rejects(download(ADDRESS, 100, nowhere), /answered 302/);
 });
 
 test("a file that is too big is not read whole", async (t) => {

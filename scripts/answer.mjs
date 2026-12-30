@@ -12,7 +12,7 @@ import { another, good, spent, stuck, wrong } from "./words.mjs";
 /** What can be accepted: the code of the review and its place in the gallery, or null if there is
  * nothing. `result` is empty if the review could not finish, and `page` if there is nowhere to look. */
 export async function answer(issue, result, { github, readList, ...where }) {
-  const say = (text) => github.comment(issue.number, text);
+  if (where.page && !/^[1-9][0-9]*$/.test(where.page)) throw new Error("Not the number of a page");
   const others = await github.openOf(issue.user.login);
   // The oldest one is the one that counts.
   const first = others.find((one) => one.number < issue.number && isProposal(one.body));
@@ -31,7 +31,7 @@ export async function answer(issue, result, { github, readList, ...where }) {
     }
   } finally {
     // Also if the gallery could not be read: somebody waits for an answer.
-    await say(text);
+    await github.comment(issue.number, text);
   }
   return said;
 }
@@ -39,7 +39,6 @@ export async function answer(issue, result, { github, readList, ...where }) {
 await main(import.meta.url, async () => {
   const { issue } = JSON.parse(readFileSync(need("GITHUB_EVENT_PATH"), "utf8"));
   const { PAGE: page, RESULT: result } = process.env;
-  if (page && !/^[1-9][0-9]*$/.test(page)) throw new Error("Not the number of a page");
   const said = await answer(issue, result, {
     repository: `${need("GITHUB_SERVER_URL")}/${need("GITHUB_REPOSITORY")}`,
     run: need("GITHUB_RUN_ID"),

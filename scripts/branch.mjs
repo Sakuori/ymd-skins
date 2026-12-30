@@ -83,7 +83,7 @@ export class Branch {
   }
 
   #remoteTip() {
-    return this.#git(["ls-remote", "origin", REF]).split("\t")[0] || null;
+    return this.#git(["ls-remote", "origin", REF]).split("\t")[0];
   }
 
   #git(args, input) {
@@ -94,8 +94,9 @@ export class Branch {
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
     });
-    if (run.error) throw run.error;
-    if (run.status !== 0) throw new Error(`git ${args[0]} failed: ${run.stderr.trim()}`);
+    if (run.status !== 0) {
+      throw run.error ?? new Error(`git ${args[0]} failed: ${run.stderr.trim()}`);
+    }
     return run.stdout;
   }
 }

@@ -16,7 +16,7 @@ const angleOf = ({ x, y }) => (Math.atan2(y, x) * 180) / Math.PI;
 /** Where each piece goes, from the one behind to the one in front, with the hips at the origin: the
  * pose of rest of ymd, in its skeleton.ts. */
 function assembled({ joints, face, arm, mic }) {
-  const [shoulderL, shoulderR] = [joints.shoulderL, joints.shoulderR];
+  const { shoulderL, shoulderR } = joints;
   const mouth = { x: face.mouth.x * face.scale, y: face.mouth.y * face.scale };
   const to = plus(plus(joints.neck, mouth), { x: 52 - shoulderR.x, y: 44 - shoulderR.y });
   const forearm = Math.hypot(mic.x, mic.y);

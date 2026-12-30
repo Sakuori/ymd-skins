@@ -40,10 +40,11 @@ test("there is one comment, and it is always the same", async (t) => {
   const issue = proposal(12);
   // Somebody who copied ours does not get theirs changed.
   const copied = { id: 5, user: BLAS, body: "<!-- ymd-skins -->\nAll in order" };
-  const others = Array.from({ length: 120 }, (_, id) => ({ id: id + 10, user: BLAS, body: "Hi" }));
+  const another = { id: 6, user: { login: "github-actions[bot]" }, body: "Of another workflow" };
+  const others = Array.from({ length: 119 }, (_, id) => ({ id: id + 10, user: BLAS, body: "Hi" }));
   const { github: api, comments } = await github(t, {
     issues: [issue],
-    comments: [copied, ...others],
+    comments: [copied, another, ...others],
   });
 
   assert.equal(await ready(issue, BAD, api), false);
@@ -54,6 +55,7 @@ test("there is one comment, and it is always the same", async (t) => {
   assert.equal(comments.length, 122);
   assert.match(comments.at(-1).body, /All in order/);
   assert.equal(comments[0].body, copied.body);
+  assert.equal(comments[1].body, "Of another workflow");
 });
 
 test("the answer mentions nobody", async (t) => {
@@ -144,7 +146,17 @@ test("a result with something strange is not believed", async (t) => {
     const strange = JSON.stringify({ ...JSON.parse(good()), ...change });
     await assert.rejects(ready(issue, strange, api));
   }
+  await assert.rejects(ready(issue, good(), api, { page: "5) @someone" }), /number of a page/);
   assert.equal(comments.length, 0);
+});
+
+test("a GitHub that does not answer is not taken for a proposal that is gone", async (t) => {
+  let status = 500;
+  const api = await serve(t, (_, response) => response.writeHead(status).end("{}"));
+  const asks = new GitHub({ api, repository: "Sakuori/ymd-skins", token: "a-token" });
+  // With another answer, its author would lose the character.
+  await assert.rejects(asks.authorOf(1), /GitHub answered 500/);
+  for (status of [404, 410]) assert.equal(await asks.authorOf(1), null);
 });
 
 test("a published proposal is closed, and one that was not stays open", async (t) => {
@@ -155,6 +167,7 @@ test("a published proposal is closed, and one that was not stays open", async (t
   assert.match(comments[0].body, /was not published/);
 
   await assert.rejects(close(12, { id: "@someone", version: "1" }, api));
+  await assert.rejects(close(12, { id: "luna-12", version: "1 @someone" }, api));
   await close(12, { id: "luna-12", version: "1" }, api);
   assert.deepEqual([issue.state, issue.state_reason], ["closed", "completed"]);
   assert.match(comments[0].body, /`luna-12`, version 1/);
