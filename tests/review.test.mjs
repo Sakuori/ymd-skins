@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { sha256 } from "../scripts/download.mjs";
 import { markOf } from "../scripts/form.mjs";
-import { readFolder, readResult } from "../scripts/reviewed.mjs";
+import { readChecked, readFolder, readResult } from "../scripts/reviewed.mjs";
 import { review } from "../scripts/review.mjs";
 import { ADDRESS, CLEAN, DATA, KARAOKE, SMALL } from "./support.mjs";
 import { files, folder, here, pixels, png, proposal } from "./support.mjs";
@@ -78,6 +78,21 @@ test("a program that falls, hangs or leaves something else is not believed", asy
   const out = folder(t);
   await assert.rejects(reviewed(t, { name: "Con más" }, SHEET, { out }), /wrong size/);
   assert.deepEqual(readdirSync(out), []);
+});
+
+test("what is left is looked at again before anybody uses it", async (t) => {
+  const { result, out } = await reviewed(t);
+  assert.equal(readChecked(out, result).small.w, 16);
+  // It is inside its limit of weight, and is as large as a sheet.
+  writeFileSync(join(out, "small.png"), png(1024, 1024));
+  assert.throws(() => readFolder(out), /wrong size/);
+  writeFileSync(join(out, "small.png"), Buffer.alloc(300_001));
+  assert.throws(() => readFolder(out), /heavy/);
+  writeFileSync(join(out, "small.png"), png(16, 17));
+  assert.throws(() => readChecked(out, result), /not the ones that were reviewed/);
+  writeFileSync(join(out, "small.png"), SMALL);
+  assert.throws(() => readChecked(out, { ...result, author: "Blas" }), /not the ones/);
+  assert.throws(() => readChecked(out, { ok: false, why: "data" }), /not accepted/);
 });
 
 test("the program that opens the drawing sees nothing of the job", async (t) => {

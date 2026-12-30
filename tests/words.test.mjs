@@ -3,7 +3,6 @@ import { test } from "node:test";
 import { WHYS, PIECES } from "../scripts/fault.mjs";
 import { quoted, slug } from "../scripts/text.mjs";
 import { good, wrong } from "../scripts/words.mjs";
-import { ADDRESS } from "./support.mjs";
 
 const STRANGE = [
   "@someone",
@@ -26,12 +25,17 @@ test("what somebody wrote is only read", () => {
 });
 
 test("the answer has nothing of the proposal without quoting", () => {
-  const files = { "sheet.png": { bytes: 312044, sha256: "a".repeat(64) } };
+  const repository = "https://github.com/Sakuori/ymd-skins";
+  const place = { id: "luna-12", version: 1 };
+  const where = { repository, run: "77", page: "5", code: "0123456789ab", place };
   for (const name of STRANGE) {
-    const answer = good({ name, author: name, address: ADDRESS, files }, "https://github.com/x");
+    const answer = good({ name, author: name }, where);
     assert(!answer.includes(name), answer);
     assert(answer.includes(quoted(name)));
-    assert(answer.includes("313 KB") && answer.includes(ADDRESS));
+    // What is looked at is the copy, and no picture is taken for it.
+    assert(answer.includes(`${repository}/actions/runs/77/artifacts/5`));
+    assert(answer.includes("0123456789ab"));
+    assert.doesNotMatch(answer, /<img|!\[/);
   }
 });
 

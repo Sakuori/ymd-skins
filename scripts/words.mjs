@@ -89,8 +89,23 @@ export const stuck = () =>
     "The review could not finish, and it is not your fault. Edit the proposal to try again.",
   );
 
-export const good = ({ name, author, address, files }, run) =>
-  `${both(
+export const spent = () =>
+  both(
+    "Esta propuesta ya dio un personaje, que tiene otro nombre o se retiró. Abre una propuesta nueva para este.",
+    "This proposal already gave a character, that has another name or was withdrawn. Open a new proposal for this one.",
+  );
+
+/** Which one it will be, or which one goes away. */
+function placed({ id, version }, repository) {
+  if (version === 1) return `Personaje nuevo · New character: \`${id}\``;
+  const last = `${repository}/blob/gallery/${id}/${version - 1}.png`;
+  return `**Reemplaza a \`${id}\`** con la versión ${version} · Replaces it with version ${version}. [Como está ahora · As it is now](${last})`;
+}
+
+/** The drawing is only behind a link: a picture here would be what was sent, and not what is published. */
+export function good({ name, author }, { repository, run, page, code, place }) {
+  const here = `${repository}/actions/runs/${run}`;
+  return `${both(
     "**Todo en orden.** Falta que quien cuida la galería mire el dibujo. Si editas la propuesta, se revisa otra vez.",
     "All in order. Now who keeps the gallery has to look at the drawing. If you edit the proposal, it is checked again.",
   )}
@@ -99,9 +114,15 @@ export const good = ({ name, author, address, files }, run) =>
 | --- | --- |
 | Personaje · Character | ${quoted(name)} |
 | Autor · Author | ${quoted(author)} |
-| Hoja limpia · Clean sheet | [${Math.ceil(files["sheet.png"].bytes / 1000)} KB](${run}), \`${files["sheet.png"].sha256}\` |
+| En la galería · In the gallery | ${placed(place, repository)} |
+| Lo que se publica · What is published | [**Ver la copia limpia · See the clean copy**](${here}/artifacts/${page}) |
+| Código · Code | [\`${code}\`](${here}) |
 
-<img src="${address}" alt="" width="720">`;
+${both(
+  "La imagen de la propuesta es el archivo que se envió, y puede verse distinta de la copia que se publica.",
+  "The picture in the proposal is the file that was sent, and can look different from the copy that is published.",
+)}`;
+}
 
 export const published = (id, version) =>
   both(

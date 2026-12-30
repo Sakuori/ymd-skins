@@ -2,6 +2,7 @@
 // others look at it again before believing it.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { SHEET_SIDE, SMALL_SIDE, readCleaned } from "./character.mjs";
 import { sha256 } from "./download.mjs";
 import { Fault, PIECES, WHYS } from "./fault.mjs";
@@ -47,6 +48,12 @@ export const sumsOf = (folder) =>
     }),
   );
 
+/** What tells this review from any other, to be compared by eye: it is in the page where the drawing is
+ * looked at and in the name of the job that is accepted. The number of the run is in it since nobody
+ * can choose it: with only the files, somebody could look for two drawings with the same code. */
+export const codeOf = ({ body, files }, run) =>
+  sha256([run, body, ...FILES.map((name) => files[name].sha256)].join(" ")).slice(0, 12);
+
 const upTo = (path, most) => {
   if (statSync(path).size > most) throw new Fault("heavy");
   return readFileSync(path);
@@ -57,10 +64,23 @@ export function readFolder(folder) {
   if (readdirSync(folder).toSorted().join() !== FILES.toSorted().join()) {
     throw new Error("There are other files");
   }
-  const sheet = upTo(join(folder, "sheet.png"), SHEET);
-  const small = upTo(join(folder, "small.png"), SMALL);
-  measure(small, SMALL_SIDE);
+  const picture = (name, heaviest, side) => {
+    const bytes = upTo(join(folder, name), heaviest);
+    return { bytes, ...measure(bytes, side) };
+  };
+  const sheet = picture("sheet.png", SHEET, SHEET_SIDE);
+  const small = picture("small.png", SMALL, SMALL_SIDE);
   const data = JSON.parse(upTo(join(folder, "character.json"), DATA).toString("utf8"));
-  const character = readCleaned(data, measure(sheet, SHEET_SIDE));
-  return { sheet, small, character };
+  return { sheet, small, character: readCleaned(data, sheet) };
+}
+
+/** The same, if they are also the ones that were reviewed. */
+export function readChecked(folder, { ok, name, author, files }) {
+  if (!ok) throw new Error("It was not accepted in its review");
+  const read = readFolder(folder);
+  const inside = [read.character.data.name, read.character.author, sumsOf(folder)];
+  if (!isDeepStrictEqual(inside, [name, author, files])) {
+    throw new Error("The files are not the ones that were reviewed");
+  }
+  return read;
 }

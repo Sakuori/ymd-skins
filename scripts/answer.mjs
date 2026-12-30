@@ -2,29 +2,53 @@
 // It can write in the proposals, so it touches nothing of what was sent.
 import { readFileSync } from "node:fs";
 import { isProposal } from "./form.mjs";
+import { readGallery, readable } from "./gallery.mjs";
 import { GitHub } from "./github.mjs";
-import { readResult } from "./reviewed.mjs";
+import { placeOf, writePlace } from "./place.mjs";
+import { codeOf, readResult } from "./reviewed.mjs";
 import { hand, main, need, say } from "./run.mjs";
-import { another, good, stuck, wrong } from "./words.mjs";
+import { another, good, spent, stuck, wrong } from "./words.mjs";
 
-/** Whether it can be published. `result` is empty if the review could not finish. */
-export async function answer(issue, result, { github, run }) {
+/** What can be accepted: the code of the review and its place in the gallery, or null if there is
+ * nothing. `result` is empty if the review could not finish, and `page` if there is nowhere to look. */
+export async function answer(issue, result, { github, readList, ...where }) {
+  const say = (text) => github.comment(issue.number, text);
   const others = await github.openOf(issue.user.login);
   // The oldest one is the one that counts.
   const first = others.find((one) => one.number < issue.number && isProposal(one.body));
   const checked = result ? readResult(result) : null;
-  let text;
-  if (first) text = another(first.number);
-  else if (!checked) text = stuck();
-  else text = checked.ok ? good(checked, run) : wrong(checked);
-  await github.comment(issue.number, text);
-  return !first && checked?.ok === true;
+  let said = null;
+  let text = stuck();
+  try {
+    if (first) text = another(first.number);
+    else if (checked && !checked.ok) text = wrong(checked);
+    else if (checked && where.page) {
+      const list = await readList();
+      const place = await placeOf(checked.name, issue.number, issue.user.id, list, github);
+      const code = codeOf(checked, where.run);
+      text = place ? good(checked, { ...where, code, place }) : spent();
+      said = place && { code, place: writePlace(place) };
+    }
+  } finally {
+    // Also if the gallery could not be read: somebody waits for an answer.
+    await say(text);
+  }
+  return said;
 }
 
 await main(import.meta.url, async () => {
   const { issue } = JSON.parse(readFileSync(need("GITHUB_EVENT_PATH"), "utf8"));
-  const run = `${need("GITHUB_SERVER_URL")}/${need("GITHUB_REPOSITORY")}/actions/runs/${need("GITHUB_RUN_ID")}`;
-  const ready = await answer(issue, process.env.RESULT, { github: GitHub.ofThisJob(), run });
-  hand("ready", String(ready));
-  say(ready ? "It waits for who keeps the gallery" : "It is not ready");
+  const { PAGE: page, RESULT: result } = process.env;
+  if (page && !/^[1-9][0-9]*$/.test(page)) throw new Error("Not the number of a page");
+  const said = await answer(issue, result, {
+    repository: `${need("GITHUB_SERVER_URL")}/${need("GITHUB_REPOSITORY")}`,
+    run: need("GITHUB_RUN_ID"),
+    page,
+    github: GitHub.ofThisJob(),
+    readList: () => readGallery(readable()),
+  });
+  hand("ready", String(said !== null));
+  hand("code", said?.code ?? "");
+  hand("place", said?.place ?? "");
+  say(said ? `${said.code} waits for who keeps the gallery` : "It is not ready");
 });

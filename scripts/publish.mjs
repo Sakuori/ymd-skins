@@ -1,19 +1,15 @@
 // The job `publish`, once who keeps the gallery accepts it: puts exactly the copy that was reviewed in
-// the gallery.
+// the gallery, in the place that was said.
 //
 //   node scripts/publish.mjs folder
 import { readFileSync } from "node:fs";
-import { isDeepStrictEqual } from "node:util";
 import { changeGallery, ofThisJob } from "./gallery.mjs";
 import { markOf } from "./form.mjs";
 import { GitHub } from "./github.mjs";
-import { add, fullness, nameOf } from "./list.mjs";
-import { readFolder, readResult, sumsOf } from "./reviewed.mjs";
+import { add, fullness } from "./list.mjs";
+import { placeOf, readPlace, writePlace } from "./place.mjs";
+import { codeOf, readChecked, readResult } from "./reviewed.mjs";
 import { hand, main, need, say } from "./run.mjs";
-import { slug } from "./text.mjs";
-
-/** As long as an id can be. */
-const ID = 40;
 
 /** Fails if the proposal is not the one that was reviewed: it could be edited while it waited. */
 async function stillTheSame(number, mark, github) {
@@ -23,46 +19,37 @@ async function stillTheSame(number, mark, github) {
   return issue.user.id;
 }
 
-/** The id for a character: the one that it has if the same person already published it. */
-async function idFor(name, number, person, list, github) {
-  const own = `${slug(name, ID - 1 - String(number).length)}-${number}`;
-  if (list.characters.some((one) => one.id === own)) return own;
-  const sameName = list.characters.filter(({ id }) => nameOf(id) === nameOf(own));
-  for (const { id } of sameName.toReversed()) {
-    if ((await github.authorOf(id.slice(nameOf(id).length + 1))) === person) return id;
-  }
-  return own;
-}
-
-export async function publish(number, result, folder, { github, gallery }) {
+/** `accepted` is what was read before accepting it: the code of the review, and the place. */
+export async function publish(number, result, folder, { run, accepted, github, gallery }) {
   const checked = readResult(result);
-  if (!checked.ok) throw new Error("It was not accepted in its review");
-  const { sheet, small, character } = readFolder(folder);
-  if (!isDeepStrictEqual(sumsOf(folder), checked.files)) {
-    throw new Error("The files are not the ones that were reviewed");
-  }
+  const { sheet, small, character } = readChecked(folder, checked);
+  if (codeOf(checked, run) !== accepted.code)
+    throw new Error("It is not the one that was accepted");
+  const { id, version } = readPlace(accepted.place);
 
-  let id;
   const list = await changeGallery(gallery, async (last) => {
     const person = await stillTheSame(number, checked.body, github);
-    id = await idFor(character.data.name, number, person, last, github);
-    const { bytes, sha256 } = checked.files["sheet.png"];
+    const place = await placeOf(character.data.name, number, person, last, github);
+    if (!place || writePlace(place) !== accepted.place) {
+      throw new Error(
+        "The gallery changed since the answer: edit the proposal to look at it again",
+      );
+    }
     const { author, license, data } = character;
-    const entry = { author, license, bytes, sha256, small: small.toString("base64"), data };
-    const next = add(last, id, entry);
-    const { version } = next.characters.find((one) => one.id === id);
-    const message = `Publish ${id}, version ${version}`;
-    return { list: next, files: { [`${id}/${version}.png`]: sheet }, message };
+    const { bytes, sha256 } = checked.files["sheet.png"];
+    const entry = { author, license, bytes, sha256, small: small.bytes.toString("base64"), data };
+    const files = { [`${accepted.place}.png`]: sheet.bytes };
+    return { list: add(last, id, entry), files, message: `Publish ${id}, version ${version}` };
   });
-  const { version } = list.characters.find((one) => one.id === id);
   return { id, version, full: fullness(list) };
 }
 
 await main(import.meta.url, async (folder) => {
   const { issue } = JSON.parse(readFileSync(need("GITHUB_EVENT_PATH"), "utf8"));
-  const github = GitHub.ofThisJob();
   const { id, version, full } = await publish(issue.number, need("RESULT"), folder, {
-    github,
+    run: need("GITHUB_RUN_ID"),
+    accepted: { code: need("CODE"), place: need("PLACE") },
+    github: GitHub.ofThisJob(),
     gallery: ofThisJob(),
   });
   hand("id", id);

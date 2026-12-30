@@ -8,25 +8,39 @@ import { isOf, sign, verify } from "./sign.mjs";
 
 const FILE = "gallery.json";
 const TRIES = 5;
+const SECRETS = ["GALLERY_KEY", "GALLERY_KEY_PASSWORD", "GITHUB_TOKEN"];
 const KEY = new URL("../gallery.pub", import.meta.url);
 /** The one before, while the last list is still signed with it. */
 const OLD_KEY = new URL("../gallery.old.pub", import.meta.url);
 
+/** The gallery of this repository, for a job that only reads it. */
+export const readable = () => ({
+  token: need("GITHUB_TOKEN"),
+  publicKey: existsSync(KEY) ? readFileSync(KEY, "utf8") : null,
+  oldKey: existsSync(OLD_KEY) ? readFileSync(OLD_KEY, "utf8") : null,
+  remote: `${need("GITHUB_SERVER_URL")}/${need("GITHUB_REPOSITORY")}.git`,
+});
+
 /** What a job of the environment `gallery` has. The secrets stay out of what other programs see. */
 export function ofThisJob() {
-  const secrets = { key: need("GALLERY_KEY"), password: need("GALLERY_KEY_PASSWORD") };
-  const token = need("GITHUB_TOKEN");
-  for (const name of ["GALLERY_KEY", "GALLERY_KEY_PASSWORD", "GITHUB_TOKEN"]) {
-    delete process.env[name];
-  }
-  return {
-    ...secrets,
-    token,
+  const signs = {
+    key: need("GALLERY_KEY"),
+    password: need("GALLERY_KEY_PASSWORD"),
     command: [need("MINISIGN")],
-    publicKey: readFileSync(KEY, "utf8"),
-    oldKey: existsSync(OLD_KEY) ? readFileSync(OLD_KEY, "utf8") : null,
-    remote: `${need("GITHUB_SERVER_URL")}/${need("GITHUB_REPOSITORY")}.git`,
   };
+  const gallery = { ...readable(), ...signs };
+  for (const name of SECRETS) delete process.env[name];
+  return gallery;
+}
+
+/** The list that is published now. */
+export function readGallery({ remote, token, publicKey, oldKey }) {
+  const branch = new Branch(remote, token);
+  try {
+    return readLast(branch, publicKey, oldKey);
+  } finally {
+    branch.close();
+  }
 }
 
 /** `change` gets the last list, and gives the next one, what else changes in the branch and why.
@@ -56,6 +70,7 @@ export async function changeGallery({ remote, token, publicKey, oldKey, ...keys 
 function readLast(branch, publicKey, oldKey) {
   const file = branch.read(FILE);
   if (file === null) return EMPTY;
+  if (!publicKey) throw new Error("There is no gallery.pub: MAINTAINING.md says how to make it");
   const { list, signature } = unpack(file);
   verify(list, signature, oldKey && isOf(signature, oldKey) ? oldKey : publicKey);
   return readList(list);

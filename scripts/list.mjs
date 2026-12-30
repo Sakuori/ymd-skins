@@ -46,7 +46,6 @@ export const EMPTY = { version: 1, number: 0, characters: [], withdrawn: [] };
 
 /** The number of the proposal of a character. */
 export const proposalOf = (id) => Number(id.slice(id.lastIndexOf("-") + 1));
-export const nameOf = (id) => id.slice(0, id.lastIndexOf("-"));
 
 const inOrder = (a, b) => proposalOf(a) - proposalOf(b) || (a < b ? -1 : a > b ? 1 : 0);
 

@@ -34,6 +34,7 @@ jobs:
     timeout-minutes: 10
     permissions: {}
     outputs:
+      ok: ${{ steps.review.outputs.ok }}
       result: ${{ steps.review.outputs.result }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,8 +58,46 @@ jobs:
           # As long as an approval can wait.
           retention-days: 30
 
-  answer:
+  # The page where the drawing is looked at, made from what would be published by a computer that did
+  # not open what was sent.
+  show:
     needs: review
+    if: needs.review.outputs.ok == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      page: ${{ steps.page.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: reviewed
+          path: ${{ runner.temp }}/reviewed
+      - name: Show
+        env:
+          RESULT: ${{ needs.review.outputs.result }}
+        run: node scripts/show.mjs "$RUNNER_TEMP/reviewed" "$RUNNER_TEMP/character.html"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: page
+        with:
+          # Without a zip, the browser opens it. Its name is the one of the file: here it is for
+          # `overwrite`, that looks for this one.
+          archive: false
+          name: character.html
+          path: ${{ runner.temp }}/character.html
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+
+  answer:
+    needs: [review, show]
     if: ${{ !cancelled() && needs.review.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -67,6 +106,8 @@ jobs:
       issues: write
     outputs:
       ready: ${{ steps.answer.outputs.ready }}
+      code: ${{ steps.answer.outputs.code }}
+      place: ${{ steps.answer.outputs.place }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -79,10 +120,13 @@ jobs:
         id: answer
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          PAGE: ${{ needs.show.outputs.page }}
           RESULT: ${{ needs.review.outputs.result }}
         run: node scripts/answer.mjs
 
   publish:
+    # The code of what was looked at, that `answer` makes: who accepts it compares the two.
+    name: Publish ${{ needs.answer.outputs.code }}
     needs: [review, answer]
     if: needs.answer.outputs.ready == 'true'
     runs-on: ubuntu-24.04
@@ -110,10 +154,12 @@ jobs:
       - name: Publish
         id: publish
         env:
+          CODE: ${{ needs.answer.outputs.code }}
           GALLERY_KEY: ${{ secrets.GALLERY_KEY }}
           GALLERY_KEY_PASSWORD: ${{ secrets.GALLERY_KEY_PASSWORD }}
           GITHUB_TOKEN: ${{ github.token }}
           MINISIGN: ${{ runner.temp }}/tools/minisign
+          PLACE: ${{ needs.answer.outputs.place }}
           RESULT: ${{ needs.review.outputs.result }}
         run: node scripts/publish.mjs "$RUNNER_TEMP/reviewed"
 

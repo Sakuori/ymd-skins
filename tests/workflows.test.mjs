@@ -66,6 +66,105 @@ function commandsOf(text) {
   });
 }
 
+/** What a condition of a workflow says, with these values. */
+function holds(condition, { github, vars = {}, needs = {}, steps = {} }) {
+  const contains = (all, one) => (all ?? "").includes(one);
+  const code = condition
+    .replaceAll("labels.*.name", "labels.map((label) => label.name)")
+    .replace(/(?<![!=])==(?!=)/g, "===");
+  return new Function("contains", "github", "vars", "needs", "steps", `return ${code}`)(
+    contains,
+    github,
+    vars,
+    needs,
+    steps,
+  );
+}
+const conditionOf = (job) =>
+  JOBS[job]
+    .match(/^ {4}if: (?:>-\n((?: {6}.+\n)+)|(.+)\n)/m)
+    .slice(1)
+    .find(Boolean)
+    .replace(/\s+/g, " ")
+    .trim();
+
+test("only its author and the keeper have a proposal reviewed", () => {
+  const ana = { id: 7, login: "ana" };
+  const event = (sender, issue) => ({
+    github: {
+      event: {
+        sender,
+        issue: { state: "open", user: ana, labels: [{ name: "character" }], body: "", ...issue },
+      },
+    },
+    vars: { KEEPER: "keeper" },
+  });
+  const reviewed = (...of) => holds(conditionOf("propose.yml review"), event(...of));
+  const others = { id: 8, login: "blas" };
+  assert(reviewed(ana));
+  assert(reviewed({ id: 1, login: "keeper" }));
+  assert(!reviewed(others));
+  assert(reviewed(ana, { labels: [], body: "### Hoja · Sheet\n" }));
+  assert(!reviewed(ana, { labels: [{ name: "report" }], body: "Hi" }));
+  assert(!reviewed(ana, { state: "closed" }));
+  // Without the variable nobody else is the keeper.
+  const without = { ...event(others), vars: { KEEPER: "" } };
+  assert(!holds(conditionOf("propose.yml review"), without));
+});
+
+test("a person is only asked for what is ready, and has its code there", () => {
+  const publish = JOBS["propose.yml publish"];
+  const condition = conditionOf("propose.yml publish");
+  for (const [ready, asked] of [
+    ["true", true],
+    ["false", false],
+    ["", false],
+  ]) {
+    assert.equal(holds(condition, { needs: { answer: { outputs: { ready } } } }), asked);
+  }
+  // It is the only thing in its name, and `answer` only gives a code or nothing.
+  assert.equal(publish.match(/^ {4}name: (.+)$/m)[1], "Publish ${{ needs.answer.outputs.code }}");
+  assert.match(JOBS["propose.yml answer"], /^ {6}code: \$\{\{ steps\.answer\.outputs\.code \}\}$/m);
+  for (const [name, job] of Object.entries(JOBS)) {
+    if (name !== "propose.yml publish") assert.doesNotMatch(job, /^ {4}name:/m);
+  }
+});
+
+test("the page is only made of what was accepted in the review", () => {
+  for (const [ok, made] of [
+    ["true", true],
+    ["false", false],
+    ["", false],
+  ]) {
+    const needs = { review: { outputs: { ok } } };
+    assert.equal(holds(conditionOf("propose.yml show"), { needs }), made);
+  }
+  const { text } = WORKFLOWS.find((one) => one.name === "propose.yml");
+  assert(text.includes("if: steps.review.outputs.ok == 'true'"));
+  assert.match(JOBS["propose.yml show"], /^ {4}permissions: \{\}$/m);
+  // The one that is replaced is the one that is uploaded, whose name is the one of its file.
+  const [, name, path] = JOBS["propose.yml show"].match(/ name: (character\S+)\n +path: (.+)/);
+  assert(path.endsWith(`/${name}`));
+});
+
+test("a character is only withdrawn with what is in main", () => {
+  const condition = conditionOf("withdraw.yml withdraw");
+  assert(holds(condition, { github: { ref: "refs/heads/main" } }));
+  for (const ref of ["refs/heads/other", "refs/tags/main", "refs/heads/main2"]) {
+    assert(!holds(condition, { github: { ref } }));
+  }
+});
+
+test("no job leaves its token where another program finds it", () => {
+  for (const [name, job] of Object.entries(JOBS)) {
+    const steps = job
+      .split(/^ {6}- /m)
+      .filter((step) => step.startsWith("uses: actions/checkout@"));
+    assert.equal(steps.length, 1, name);
+    assert.match(steps[0], /^ {8}with:\n {10}persist-credentials: false$/m, name);
+  }
+});
+
 test("nothing that somebody writes gets into a command", () => {
   for (const { name, text } of WORKFLOWS) {
     const commands = commandsOf(text);
@@ -75,7 +174,6 @@ test("nothing that somebody writes gets into a command", () => {
       if (/github\.event\.issue\.(body|title)/.test(line)) assert.match(line, /contains\(/);
     }
   }
-  assert.doesNotMatch(WORKFLOWS.map((one) => one.text).join(), /persist-credentials: true/);
 });
 
 test("an edited proposal takes the place of the one that waits", () => {

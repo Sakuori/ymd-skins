@@ -3,9 +3,15 @@ import { test } from "node:test";
 import { answer } from "../scripts/answer.mjs";
 import { close } from "../scripts/close.mjs";
 import { markOf } from "../scripts/form.mjs";
-import { ADDRESS, BLAS, github, proposal } from "./support.mjs";
+import { GitHub } from "../scripts/github.mjs";
+import { EMPTY, add } from "../scripts/list.mjs";
+import { ADDRESS, BLAS, entry, github, proposal, serve } from "./support.mjs";
 
-const run = "https://github.com/Sakuori/ymd-skins/actions/runs/1";
+const repository = "https://github.com/Sakuori/ymd-skins";
+const where = { repository, run: "77", page: "5", readList: async () => EMPTY };
+/** Whether it can be accepted. */
+const ready = async (issue, result, api, more) =>
+  (await answer(issue, result, { ...where, github: api, ...more })) !== null;
 const file = { bytes: 1000, sha256: "a".repeat(64) };
 const good = (name = "Luna") =>
   JSON.stringify({
@@ -18,6 +24,18 @@ const good = (name = "Luna") =>
   });
 const BAD = JSON.stringify({ ok: false, why: "empty", piece: "armR" });
 
+test("no question counts on the connection of the one before", async (t) => {
+  const seen = [];
+  const api = await serve(t, (request, response) => {
+    seen.push(request.headers.connection);
+    response.end(JSON.stringify({ user: { id: 7 } }));
+  });
+  const asks = new GitHub({ api, repository: "Sakuori/ymd-skins", token: "a-token" });
+  assert.equal(await asks.authorOf(1), 7);
+  assert.equal(await asks.authorOf(1), 7);
+  assert.deepEqual(seen, ["close", "close"]);
+});
+
 test("there is one comment, and it is always the same", async (t) => {
   const issue = proposal(12);
   // Somebody who copied ours does not get theirs changed.
@@ -28,11 +46,11 @@ test("there is one comment, and it is always the same", async (t) => {
     comments: [copied, ...others],
   });
 
-  assert.equal(await answer(issue, BAD, { github: api, run }), false);
+  assert.equal(await ready(issue, BAD, api), false);
   assert.equal(comments.length, 122);
   assert.match(comments.at(-1).body, /Brazo del micrófono/);
 
-  assert.equal(await answer(issue, good(), { github: api, run }), true);
+  assert.equal(await ready(issue, good(), api), true);
   assert.equal(comments.length, 122);
   assert.match(comments.at(-1).body, /All in order/);
   assert.equal(comments[0].body, copied.body);
@@ -41,7 +59,7 @@ test("there is one comment, and it is always the same", async (t) => {
 test("the answer mentions nobody", async (t) => {
   const issue = proposal(12);
   const { github: api, comments } = await github(t, { issues: [issue] });
-  await answer(issue, good("@someone <img src=x>"), { github: api, run });
+  await ready(issue, good("@someone <img src=x>"), api);
   assert.doesNotMatch(comments[0].body, /@|<img src=x/);
 });
 
@@ -50,18 +68,66 @@ test("each person has one open proposal, and the first one counts", async (t) =>
   const report = { ...proposal(2), body: "### Personaje · Character\n\nluna-1" };
   const { github: api, comments } = await github(t, { issues: [report, first, second, other] });
 
-  assert.equal(await answer(second, good(), { github: api, run }), false);
+  assert.equal(await ready(second, good(), api), false);
   assert.match(comments[0].body, /#12/);
-  assert.equal(await answer(first, good(), { github: api, run }), true);
+  assert.equal(await ready(first, good(), api), true);
   first.state = "closed";
-  assert.equal(await answer(second, good(), { github: api, run }), true);
+  assert.equal(await ready(second, good(), api), true);
 });
 
 test("a review that could not finish is told, and nothing is published", async (t) => {
   const issue = proposal(12);
   const { github: api, comments } = await github(t, { issues: [issue] });
-  assert.equal(await answer(issue, "", { github: api, run }), false);
+  assert.equal(await ready(issue, "", api), false);
   assert.match(comments[0].body, /could not finish/);
+  // Nor what has no page where it can be looked at.
+  comments.length = 0;
+  assert.equal(await ready(issue, good(), api, { page: "" }), false);
+  assert.match(comments[0].body, /could not finish/);
+  // If the gallery can't be read, it is told and it also fails, for who keeps it.
+  comments.length = 0;
+  const readList = () => Promise.reject(new Error("no gallery"));
+  await assert.rejects(ready(issue, good(), api, { readList }), /no gallery/);
+  assert.match(comments[0].body, /could not finish/);
+});
+
+test("the answer says what is accepted: its code, its page and its place", async (t) => {
+  const [issue, other] = [proposal(12), proposal(20, {}, BLAS)];
+  const { github: api, comments } = await github(t, { issues: [issue, other] });
+  const said = await answer(issue, good(), { ...where, github: api });
+  assert.match(said.code, /^[0-9a-f]{12}$/);
+  assert.equal(said.place, "luna-12/1");
+  const { body } = comments[0];
+  assert(body.includes(said.code) && body.includes("New character: `luna-12`"));
+  assert(body.includes(`(${repository}/actions/runs/77/artifacts/5)`));
+  assert.doesNotMatch(body, /user-attachments/);
+
+  // The code is another one if anything is.
+  const change = (more) => JSON.stringify({ ...JSON.parse(good()), ...more });
+  const files = { "sheet.png": file, "small.png": file, "character.json": file };
+  const codes = [said.code];
+  for (const [result, run] of [
+    [good(), "78"],
+    [change({ body: markOf("x") }), "77"],
+    ...Object.keys(files).map((name) => [
+      change({ files: { ...files, [name]: { bytes: 1000, sha256: "b".repeat(64) } } }),
+      "77",
+    ]),
+  ]) {
+    codes.push((await answer(issue, result, { ...where, run, github: api })).code);
+  }
+  assert.equal(new Set(codes).size, 6);
+
+  const readList = async () => add(EMPTY, "luna-12", entry("Luna"));
+  assert.equal(
+    (await answer(issue, good(), { ...where, github: api, readList })).place,
+    "luna-12/2",
+  );
+  assert.match(comments[0].body, /Replaces it with version 2/);
+  // Its number already gave another one.
+  const renamed = await answer(issue, good("Sol"), { ...where, github: api, readList });
+  assert.equal(renamed, null);
+  assert.match(comments[0].body, /already gave a character/);
 });
 
 test("a result with something strange is not believed", async (t) => {
@@ -76,7 +142,7 @@ test("a result with something strange is not believed", async (t) => {
     { ok: false, why: "**x**" },
   ]) {
     const strange = JSON.stringify({ ...JSON.parse(good()), ...change });
-    await assert.rejects(answer(issue, strange, { github: api, run }));
+    await assert.rejects(ready(issue, strange, api));
   }
   assert.equal(comments.length, 0);
 });

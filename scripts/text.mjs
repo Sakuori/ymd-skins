@@ -12,7 +12,10 @@ export function slug(name, most) {
 
 const trimmed = (text) => text.replace(/^-+|-+$/g, "");
 
-/** To be read as it is. GitHub finds no format, link, mention nor command in it: each sign goes as its
- * number, and all of it as code, where nobody is mentioned. */
-export const quoted = (text) =>
-  `<code>${text.replace(/[^\p{L}\p{N} ]/gu, (sign) => `&#${sign.codePointAt(0)};`)}</code>`;
+/** Without a sign that means something in a page or in a comment: each one goes as its number. */
+export const inert = (text) =>
+  text.replace(/[^\p{L}\p{N} ]/gu, (sign) => `&#${sign.codePointAt(0)};`);
+
+/** To be read as it is. GitHub finds no format, link, mention nor command in it, since nobody is
+ * mentioned in code. */
+export const quoted = (text) => `<code>${inert(text)}</code>`;

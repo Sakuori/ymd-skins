@@ -7,11 +7,44 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { markOf } from "../scripts/form.mjs";
-import { sumsOf } from "../scripts/reviewed.mjs";
+import { codeOf, sumsOf } from "../scripts/reviewed.mjs";
 import { ADDRESS, CLEAN, SMALL, character } from "./support.mjs";
 import { folder, git, github, here, proposal, text } from "./support.mjs";
 
 const { MINISIGN } = process.env;
+
+/** The scripts in a folder of their own, where there can be a key. */
+function checkedOut(t) {
+  const at = folder(t);
+  cpSync(here("../scripts"), join(at, "scripts"), { recursive: true });
+  return at;
+}
+
+test("the secrets of the job are not where another program can see them", async (t) => {
+  const at = checkedOut(t);
+  writeFileSync(join(at, "gallery.pub"), "the public one");
+  const set = {
+    GALLERY_KEY: "a key",
+    GALLERY_KEY_PASSWORD: "a password",
+    GITHUB_TOKEN: "a token",
+    MINISIGN: "minisign",
+    GITHUB_SERVER_URL: "https://github.com",
+    GITHUB_REPOSITORY: "Sakuori/ymd-skins",
+  };
+  Object.assign(process.env, set);
+  t.after(() => Object.keys(set).forEach((name) => delete process.env[name]));
+  t.after(() => MINISIGN && (process.env.MINISIGN = MINISIGN));
+  const { ofThisJob } = await import(pathToFileURL(join(at, "scripts", "gallery.mjs")));
+  const { key, password, token, publicKey } = ofThisJob();
+  assert.deepEqual(
+    [key, password, token, publicKey],
+    ["a key", "a password", "a token", "the public one"],
+  );
+  for (const name of ["GALLERY_KEY", "GALLERY_KEY_PASSWORD", "GITHUB_TOKEN"]) {
+    assert(!(name in process.env), name);
+  }
+  assert(!Object.values(process.env).some((value) => /^a (key|password|token)$/.test(value)));
+});
 
 /** The names of the variables of the step that calls a script. */
 function given(workflow, script) {
@@ -24,12 +57,11 @@ test(
   "a proposal goes from its answer to the gallery, and out of it",
   { skip: !MINISIGN && "there is no MINISIGN: check.yml has it" },
   async (t) => {
-    const at = folder(t);
+    const at = checkedOut(t);
     const issue = proposal(12);
     const { api, comments } = await github(t, { issues: [issue] });
 
-    // The repository as it is checked out, with the key of this test, and the one of the gallery.
-    cpSync(here("../scripts"), join(at, "scripts"), { recursive: true });
+    // The key of this test, and the gallery.
     const [key, pub] = [join(at, "key"), join(at, "gallery.pub")];
     spawnSync(MINISIGN, ["-G", "-E", "-s", key, "-p", pub], { input: "one two\none two\n" });
     const remote = join(at, "server", "Sakuori", "ymd-skins.git");
@@ -58,7 +90,7 @@ test(
       GITHUB_EVENT_PATH: event,
       GITHUB_OUTPUT: output,
       GITHUB_REPOSITORY: "Sakuori/ymd-skins",
-      GITHUB_RUN_ID: "1",
+      GITHUB_RUN_ID: "77",
       GITHUB_SERVER_URL: pathToFileURL(join(at, "server")).href,
     };
     const values = {
@@ -84,9 +116,15 @@ test(
     };
     const list = () => JSON.parse(JSON.parse(git(remote, "show", "gallery:gallery.json")).list);
 
-    assert.equal(await call("propose.yml", "answer.mjs"), "ready=true\n");
+    const page = join(at, "character.html");
+    await call("propose.yml", "show.mjs", {}, reviewed, page);
+    const code = codeOf(result, "77");
+    assert(readFileSync(page, "utf8").includes(`<b><code>${code}</code></b>`));
+    const answered = await call("propose.yml", "answer.mjs", { PAGE: "5" });
+    assert.equal(answered, `ready=true\ncode=${code}\nplace=luna-12/1\n`);
     assert.match(comments[0].body, /All in order/);
-    const published = await call("propose.yml", "publish.mjs", {}, reviewed);
+    const accepted = { CODE: code, PLACE: "luna-12/1" };
+    const published = await call("propose.yml", "publish.mjs", accepted, reviewed);
     assert.equal(published, "id=luna-12\nversion=1\n");
     await call("propose.yml", "close.mjs", { ID: "luna-12", VERSION: "1" });
     assert.equal(issue.state, "closed");

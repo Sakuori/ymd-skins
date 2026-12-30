@@ -5,7 +5,8 @@ import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Branch } from "../scripts/branch.mjs";
-import { changeGallery } from "../scripts/gallery.mjs";
+import { answer } from "../scripts/answer.mjs";
+import { changeGallery, readGallery } from "../scripts/gallery.mjs";
 import { WEIGHT, add, fullness, unpack } from "../scripts/list.mjs";
 import { publish } from "../scripts/publish.mjs";
 import { review } from "../scripts/review.mjs";
@@ -14,21 +15,30 @@ import { signAgain, withdrawFrom } from "../scripts/withdraw.mjs";
 import { ADDRESS, ANA, BLAS, CLEAN, KARAOKE, body, entry } from "./support.mjs";
 import { files, folder, gallery, git, github, keyPair, png, proposal, serve } from "./support.mjs";
 
+const RUN = "77";
+
 /** A gallery, its GitHub, and how a proposal gets from one to the other. */
 async function world(t, ...issues) {
   const branch = gallery(t);
   const keys = keyPair();
-  const { github: api } = await github(t, { issues });
+  const { github: api, comments } = await github(t, { issues });
   const { fetch } = await files(t, { [ADDRESS]: png(2048, 1280) });
   const place = { ...keys, remote: branch.remote };
   const look = async (issue) => {
     const out = join(folder(t), "reviewed");
-    const result = await review(issue, out, { command: KARAOKE, fetch });
-    return { result: JSON.stringify(result), out };
+    const result = JSON.stringify(await review(issue, out, { command: KARAOKE, fetch }));
+    const readList = () => readGallery(place);
+    const where = { repository: "https://github.com/Sakuori/ymd-skins", run: RUN, page: "5" };
+    const accepted = await answer(issue, result, { ...where, github: api, readList });
+    return { result, out, accepted, said: comments.at(-1).body };
   };
-  const accept = (issue, { result, out }) =>
-    publish(issue.number, result, out, { github: api, gallery: place });
-  const send = async (issue) => accept(issue, await look(issue));
+  const accept = (issue, { result, out, accepted }, run = RUN) =>
+    publish(issue.number, result, out, { run, accepted, github: api, gallery: place });
+  const send = async (issue) => {
+    const done = await accept(issue, await look(issue));
+    issue.state = "closed";
+    return done;
+  };
   return { ...branch, keys, api, place, look, accept, send };
 }
 
@@ -61,21 +71,46 @@ test("a proposal that was edited after its review is not published", async (t) =
 test("only the files that were reviewed are published", async (t) => {
   const issue = proposal(12);
   const { look, accept, list } = await world(t, issue);
-  const { result, out } = await look(issue);
+  const seen = await look(issue);
+  const { out } = seen;
+  const other = { ...JSON.parse(seen.result), name: "Lana" };
+  await assert.rejects(accept(issue, { ...seen, result: JSON.stringify(other) }), /not the ones/);
   writeFileSync(join(out, "sheet.png"), png(64, 65));
-  await assert.rejects(accept(issue, { result, out }), /not the ones that were reviewed/);
+  await assert.rejects(accept(issue, seen), /not the ones that were reviewed/);
   writeFileSync(join(out, "sheet.png"), "x");
-  await assert.rejects(accept(issue, { result, out }), /Not a PNG/);
+  await assert.rejects(accept(issue, seen), /Not a PNG/);
   const refused = '{"ok":false,"why":"data"}';
-  await assert.rejects(accept(issue, { result: refused, out }), /not accepted/);
+  await assert.rejects(accept(issue, { ...seen, result: refused }), /not accepted/);
   assert.throws(list);
+});
+
+test("only what was accepted is published, and where it was said", async (t) => {
+  const issues = [proposal(12), proposal(20)];
+  const { look, accept, send, place, list } = await world(t, ...issues);
+  const seen = await look(issues[0]);
+  // The same files in another run are another review.
+  await assert.rejects(accept(issues[0], seen, "78"), /not the one that was accepted/);
+  const other = { ...seen.accepted, place: "sol-3/1" };
+  await assert.rejects(accept(issues[0], { ...seen, accepted: other }), /edit the proposal/);
+  assert.throws(list);
+
+  // It was going to be a new version of one that is withdrawn while it waits.
+  await send(issues[0]);
+  const waits = await look(issues[1]);
+  assert.equal(waits.accepted.place, "luna-12/2");
+  await withdrawFrom(place, "luna-12");
+  await assert.rejects(accept(issues[1], waits), /The gallery changed since the answer/);
+  assert.deepEqual(list().characters, []);
 });
 
 test("the same person with the same name makes a new version", async (t) => {
   const issues = [proposal(12), proposal(20), proposal(21, { name: "Sol" })];
-  const { send, paths, commits } = await world(t, ...issues);
+  const { look, send, paths, commits } = await world(t, ...issues);
+  assert.match((await look(issues[0])).said, /Personaje nuevo · New character: `luna-12`/);
   await send(issues[0]);
-  issues[0].state = "closed";
+  const { said } = await look(issues[1]);
+  assert.match(said, /Reemplaza a `luna-12`\*\* con la versión 2 · Replaces it with version 2/);
+  assert(said.includes("https://github.com/Sakuori/ymd-skins/blob/gallery/luna-12/1.png"));
   assert.deepEqual(await send(issues[1]), { id: "luna-12", version: 2, full: 1 });
   assert.deepEqual(await send(issues[2]), { id: "sol-21", version: 1, full: 1 });
   // The first sheet stays for who still has the list that asks for it.
@@ -85,6 +120,21 @@ test("the same person with the same name makes a new version", async (t) => {
     "Publish luna-12, version 2",
     "Publish luna-12, version 1",
   ]);
+});
+
+test("another name of the same person is another character", async (t) => {
+  // The first two have no letter that an id can have, and the next ones the same letters.
+  const issues = ["ルナ", "太郎", "Luna", "Luna!", "luna"].map((name, i) =>
+    proposal(5 + i, { name }),
+  );
+  const { send, list } = await world(t, ...issues);
+  const ids = [];
+  for (const issue of issues) ids.push((await send(issue)).id);
+  assert.deepEqual(ids, ["character-5", "character-6", "luna-7", "luna-8", "luna-7"]);
+  assert.deepEqual(
+    list().characters.map((one) => one.data.name),
+    ["ルナ", "太郎", "luna", "Luna!"],
+  );
 });
 
 test("the same name of somebody else is another character", async (t) => {
@@ -98,7 +148,7 @@ test("the same name of somebody else is another character", async (t) => {
 
 test("a withdrawn character is not offered, and can't come back with its proposal", async (t) => {
   const issues = [proposal(12), proposal(13, { name: "Sol" }, BLAS)];
-  const { send, place, list, paths } = await world(t, ...issues);
+  const { look, send, place, list, paths } = await world(t, ...issues);
   await send(issues[0]);
   await send(issues[1]);
   await withdrawFrom(place, "luna-12");
@@ -109,7 +159,10 @@ test("a withdrawn character is not offered, and can't come back with its proposa
   );
   assert.deepEqual(paths(), ["gallery.json", "sol-13/1.png"]);
 
-  await assert.rejects(send(issues[0]), /withdrawn/);
+  issues[0].state = "open";
+  const again = await look(issues[0]);
+  assert.equal(again.accepted, null);
+  assert.match(again.said, /already gave a character/);
   await assert.rejects(withdrawFrom(place, "luna-12"), /There is no/);
   for (const id of ["../x-1", "sol", "-1"]) {
     await assert.rejects(withdrawFrom(place, id), /not an id/);
