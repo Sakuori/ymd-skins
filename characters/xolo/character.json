@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "name": "Xolo",
+  "author": "Sakuori",
+  "license": "CC-BY-4.0",
+  "face": {
+    "ink": "#3a1430",
+    "white": "#fffaf0",
+    "iris": "#5b2a52",
+    "brow": "#d9707f",
+    "lips": "#7c1f3d",
+    "tongue": "#ee7f7a",
+    "eye": [18, 23]
+  },
+  "points": {
+    "eyes": [
+      [266, 379],
+      [423, 369]
+    ],
+    "mouth": [348, 418],
+    "neck": [896, 176],
+    "shoulderL": [794, 196],
+    "shoulderR": [1000, 196],
+    "hipL": [828, 518],
+    "hipR": [964, 518],
+    "mic": [1041, 922]
+  }
+}
