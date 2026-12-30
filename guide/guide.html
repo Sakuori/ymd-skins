@@ -1,0 +1,361 @@
+<!doctype html>
+<!--
+  The source of guide.png, the layer that goes under the drawing. To draw it again, with any
+  Chromium and from this folder:
+
+    chrome --headless --disable-lcd-text --window-size=2048,1280 --hide-scrollbars \
+      --screenshot=guide.png guide.html
+
+  Then leave it with 16 colors, so that it takes less than 80 KB: ymd-karaoke carries a copy.
+
+  The cells and the crosses are the ones of tests/cells.mjs: a test compares them.
+-->
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>ymd-skins: guide</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #ffffff;
+      }
+      svg {
+        display: block;
+        font-family: "Segoe UI", Inter, "Noto Sans", sans-serif;
+      }
+      .cell {
+        fill: #faf9fc;
+        stroke: #cdc6dc;
+        stroke-width: 3;
+        stroke-dasharray: 14 10;
+      }
+      .none {
+        fill: #eeeaf5;
+        stroke: none;
+      }
+      .title {
+        font-size: 27px;
+        font-weight: 700;
+        fill: #2f2742;
+      }
+      .title .en,
+      .note .en {
+        font-weight: 400;
+        fill: #7a7190;
+      }
+      .note {
+        font-size: 19px;
+        fill: #2f2742;
+      }
+      .label {
+        font-size: 18px;
+        font-weight: 600;
+        fill: #b5124f;
+        paint-order: stroke;
+        stroke: #ffffff;
+        stroke-width: 5;
+        stroke-linejoin: round;
+      }
+      .label.other {
+        fill: #5136ad;
+      }
+      .shade {
+        fill: #aaa3b8;
+        stroke: #aaa3b8;
+        stroke-width: 17;
+        stroke-linejoin: round;
+      }
+      .edge {
+        fill: #ffffff;
+        stroke: #ffffff;
+        stroke-width: 13;
+        stroke-linejoin: round;
+      }
+      .paper {
+        fill: #cbc7d4;
+      }
+      .fold {
+        fill: none;
+        stroke: #aaa3b8;
+        stroke-width: 4;
+        stroke-linecap: round;
+      }
+      .dark {
+        fill: #8b849c;
+      }
+      .face {
+        fill: none;
+        stroke: #2f2742;
+        stroke-width: 3.5;
+        stroke-dasharray: 7 6;
+        stroke-linecap: round;
+      }
+    </style>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" width="2048" height="1280" viewBox="0 0 2048 1280">
+      <defs>
+        <!-- Where a piece turns, and where another one joins it. -->
+        <g id="joint">
+          <circle r="19" fill="none" stroke="#ffffff" stroke-width="10" />
+          <path d="M-32 0H32M0 -32V32" stroke="#ffffff" stroke-width="9" />
+          <circle r="19" fill="none" stroke="#b5124f" stroke-width="4" />
+          <path d="M-32 0H32M0 -32V32" stroke="#b5124f" stroke-width="3" />
+        </g>
+        <g id="point">
+          <circle r="9" fill="none" stroke="#ffffff" stroke-width="8" />
+          <path d="M-15 0H15M0 -15V15" stroke="#ffffff" stroke-width="7" />
+          <circle r="9" fill="none" stroke="#5136ad" stroke-width="3" />
+          <path d="M-15 0H15M0 -15V15" stroke="#5136ad" stroke-width="2.5" />
+        </g>
+
+        <!-- The mannequin, each piece in its cell. -->
+        <g id="shape-head">
+          <path d="M284 488H356L364 582Q320 594 276 582Z" />
+          <ellipse cx="196" cy="398" rx="25" ry="33" />
+          <ellipse cx="452" cy="394" rx="17" ry="30" />
+          <path
+            d="M328 218C414 218 462 284 460 372C458 462 408 524 334 524C256 524 192 462 192 372C192 282 246 218 328 218Z"
+          />
+        </g>
+        <path
+          id="shape-torso"
+          d="M216 150Q260 176 304 150L372 160Q400 168 398 202L374 300Q358 372 370 440L386 546Q388 564 370 565L268 567L256 530L244 567L142 565Q124 564 126 546L142 440Q154 372 138 300L114 202Q112 168 140 160Z"
+        />
+        <path
+          id="shape-legR"
+          d="M142 88Q142 54 176 54H226Q260 54 260 88L246 300L238 404Q290 412 312 436Q324 458 302 460H176Q158 460 159 442L158 300Z"
+        />
+        <path
+          id="shape-legL"
+          d="M306 88Q306 54 272 54H222Q188 54 188 88L202 300L210 404Q158 412 136 436Q124 458 146 460H272Q290 460 289 442L290 300Z"
+        />
+        <path
+          id="shape-arm"
+          d="M152 92Q152 46 200 46Q248 46 248 92L240 268Q238 308 200 308Q162 308 160 268Z"
+        />
+        <g id="shape-foreR">
+          <g transform="rotate(8.7 200 550)">
+            <path d="M161 552Q161 592 200 592Q239 592 239 552L229 384H171Z" />
+            <rect x="187" y="290" width="26" height="136" rx="9" />
+            <circle cx="200" cy="272" r="34" />
+            <rect x="160" y="326" width="80" height="74" rx="30" />
+          </g>
+        </g>
+        <g id="shape-foreL">
+          <path d="M161 88Q161 48 200 48Q239 48 239 88L229 268H171Z" />
+          <path d="M172 250H228Q240 282 236 318Q232 356 202 358Q170 358 164 318Q160 282 172 250Z" />
+          <path d="M176 262Q146 276 146 304Q148 322 162 316Q176 306 184 288Z" />
+        </g>
+      </defs>
+
+      <defs>
+        <g id="whole-head">
+          <use href="#shape-head" class="shade" y="4" />
+          <use href="#shape-head" class="edge" />
+          <use href="#shape-head" class="paper" />
+          <path class="fold" d="M288 520Q326 534 362 516" />
+        </g>
+        <g id="whole-torso">
+          <use href="#shape-torso" class="shade" y="4" />
+          <use href="#shape-torso" class="edge" />
+          <use href="#shape-torso" class="paper" />
+          <path class="fold" d="M147 414Q256 430 365 414M256 500V528" />
+        </g>
+        <g id="whole-legR">
+          <use href="#shape-legR" class="shade" y="4" />
+          <use href="#shape-legR" class="edge" />
+          <use href="#shape-legR" class="paper" />
+          <path class="fold" d="M160 398Q200 410 238 404" />
+        </g>
+        <g id="whole-legL">
+          <use href="#shape-legL" class="shade" y="4" />
+          <use href="#shape-legL" class="edge" />
+          <use href="#shape-legL" class="paper" />
+          <path class="fold" d="M288 398Q248 410 210 404" />
+        </g>
+        <g id="whole-armR">
+          <use href="#shape-arm" class="shade" y="4" />
+          <use href="#shape-arm" class="edge" />
+          <use href="#shape-arm" class="paper" />
+        </g>
+        <g id="whole-armL">
+          <use href="#whole-armR" />
+        </g>
+        <g id="whole-foreR">
+          <use href="#shape-foreR" class="shade" y="4" />
+          <use href="#shape-foreR" class="edge" />
+          <use href="#shape-foreR" class="paper" />
+          <g transform="rotate(8.7 200 550)">
+            <rect class="dark" x="187" y="300" width="26" height="126" rx="9" />
+            <circle class="dark" cx="200" cy="272" r="34" />
+            <path class="fold" d="M170 296H230" />
+            <rect class="paper" x="160" y="326" width="80" height="74" rx="30" />
+            <path class="fold" d="M202 344H234M200 363H236M202 382H232M174 408H226" />
+          </g>
+        </g>
+        <g id="whole-foreL">
+          <use href="#shape-foreL" class="shade" y="4" />
+          <use href="#shape-foreL" class="edge" />
+          <use href="#shape-foreL" class="paper" />
+          <path class="fold" d="M174 250H227M190 350V322M208 352V322" />
+        </g>
+      </defs>
+
+      <rect class="cell" x="1.5" y="1.5" width="637" height="637" rx="18" />
+      <rect class="cell" x="641.5" y="1.5" width="509" height="637" rx="18" />
+      <rect class="cell" x="1153.5" y="1.5" width="445" height="637" rx="18" />
+      <rect class="cell" x="1601.5" y="1.5" width="445" height="637" rx="18" />
+      <rect class="cell" x="1.5" y="641.5" width="397" height="637" rx="18" />
+      <rect class="cell" x="401.5" y="641.5" width="397" height="637" rx="18" />
+      <rect class="cell" x="801.5" y="641.5" width="397" height="637" rx="18" />
+      <rect class="cell" x="1201.5" y="641.5" width="397" height="637" rx="18" />
+      <rect class="none" x="1601.5" y="641.5" width="445" height="637" rx="18" />
+
+      <use href="#whole-head" />
+      <use href="#whole-torso" x="640" />
+      <use href="#whole-legR" x="1152" />
+      <use href="#whole-legL" x="1600" />
+      <use href="#whole-armR" y="640" />
+      <use href="#whole-armL" x="400" y="640" />
+      <use href="#whole-foreR" x="800" y="640" />
+      <use href="#whole-foreL" x="1200" y="640" />
+
+      <!-- The face that ymd draws. -->
+      <g class="face">
+        <ellipse cx="302" cy="390" rx="17" ry="24" />
+        <ellipse cx="374" cy="390" rx="16" ry="24" />
+        <path d="M314 448Q340 466 364 446" />
+      </g>
+
+      <!-- The floor. -->
+      <path
+        d="M1172 455H1580M1620 455H2028"
+        stroke="#5136ad"
+        stroke-width="3"
+        stroke-dasharray="4 8"
+      />
+
+      <g id="joints">
+        <use href="#joint" x="320" y="540" />
+        <use href="#joint" x="896" y="500" />
+        <use href="#joint" x="1352" y="90" />
+        <use href="#joint" x="1848" y="90" />
+        <use href="#joint" x="200" y="730" />
+        <use href="#joint" x="600" y="730" />
+        <use href="#joint" x="1000" y="1190" />
+        <use href="#joint" x="1400" y="730" />
+      </g>
+      <g id="points">
+        <use href="#point" x="900" y="169" />
+        <use href="#point" x="797" y="193" />
+        <use href="#point" x="999" y="193" />
+        <use href="#point" x="836" y="517" />
+        <use href="#point" x="954" y="517" />
+        <use href="#point" x="200" y="905" />
+        <use href="#point" x="600" y="905" />
+        <use href="#point" x="1042" y="915" />
+      </g>
+
+      <g class="label">
+        <text x="366" y="566">cuello · neck</text>
+        <text x="896" y="456" text-anchor="middle">cadera · hip</text>
+        <text x="1428" y="80">cadera · hip</text>
+        <text x="1772" y="80" text-anchor="end">cadera · hip</text>
+        <text x="264" y="724">hombro</text>
+        <text x="264" y="746">shoulder</text>
+        <text x="664" y="724">hombro</text>
+        <text x="664" y="746">shoulder</text>
+        <text x="1054" y="1196">codo · elbow</text>
+        <text x="1456" y="736">codo · elbow</text>
+      </g>
+      <g class="label other">
+        <text x="338" y="352" text-anchor="middle">ojos · eyes</text>
+        <text x="338" y="488" text-anchor="middle">boca · mouth</text>
+        <text x="900" y="134" text-anchor="middle">cuello · neck</text>
+        <text x="738" y="190" text-anchor="end">hombro</text>
+        <text x="738" y="212" text-anchor="end">shoulder</text>
+        <text x="1054" y="190">hombro</text>
+        <text x="1054" y="212">shoulder</text>
+        <text x="822" y="610" text-anchor="middle">pierna · leg</text>
+        <text x="970" y="610" text-anchor="middle">pierna · leg</text>
+        <text x="1576" y="492" text-anchor="end">suelo · floor, y 455</text>
+        <text x="1624" y="492">suelo · floor, y 455</text>
+        <text x="258" y="911">codo · elbow</text>
+        <text x="658" y="911">codo · elbow</text>
+        <text x="1090" y="909">micrófono</text>
+        <text x="1090" y="931">microphone</text>
+      </g>
+
+      <g class="title">
+        <text x="24" y="44">Cabeza <tspan class="en">· Head</tspan></text>
+        <text x="664" y="44">Cuerpo <tspan class="en">· Body</tspan></text>
+        <text x="1176" y="562">Pierna <tspan class="en">· Leg</tspan></text>
+        <text x="1624" y="562">La otra pierna <tspan class="en">· The other leg</tspan></text>
+        <text x="24" y="1176">Brazo <tspan class="en">· Arm</tspan></text>
+        <text x="424" y="1176">El otro brazo <tspan class="en">· The other arm</tspan></text>
+        <text x="824" y="684">Antebrazo <tspan class="en">· Forearm</tspan></text>
+        <text x="1224" y="1176">Antebrazo <tspan class="en">· Forearm</tspan></text>
+      </g>
+      <g class="note">
+        <text x="24" y="76">Sin ojos ni boca: los dibuja ymd</text>
+        <text x="24" y="102" class="en">No eyes or mouth: ymd draws them</text>
+        <text x="664" y="76">Del cuello a la cadera</text>
+        <text x="664" y="102" class="en">From the neck to the hip</text>
+        <text x="1176" y="592">Del lado del micrófono</text>
+        <text x="1176" y="618" class="en">On the side of the microphone</text>
+        <text x="1624" y="592">Vacía, se usa la primera en espejo</text>
+        <text x="1624" y="618" class="en">If empty, the first one mirrored</text>
+        <text x="24" y="1206">Del lado del micrófono</text>
+        <text x="24" y="1232" class="en">On the side of the microphone</text>
+        <text x="424" y="1206">Vacío, se usa el primero en espejo</text>
+        <text x="424" y="1232" class="en">If empty, the first one mirrored</text>
+        <text x="824" y="716">Con el micrófono, hacia arriba</text>
+        <text x="824" y="742" class="en">With the microphone, upwards</text>
+        <text x="1224" y="1206">Del otro lado, hacia abajo</text>
+        <text x="1224" y="1232" class="en">On the other side, downwards</text>
+      </g>
+
+      <!-- Nothing is painted here, so there is room to show how it all fits. -->
+      <g transform="translate(1796 1120) scale(0.335)">
+        <use href="#whole-armL" transform="translate(-99 -670.6) rotate(15) translate(-200 -90)" />
+        <use
+          href="#whole-foreL"
+          transform="translate(-144.3 -501.6) rotate(29) translate(-200 -90)"
+        />
+        <use href="#whole-legL" transform="translate(-60 -346.6) rotate(5) translate(-248 -90)" />
+        <use href="#whole-legR" transform="translate(58 -346.6) rotate(-5) translate(-200 -90)" />
+        <use href="#whole-torso" transform="translate(0 -363.6) translate(-256 -500)" />
+        <g transform="translate(4 -694.6) translate(-320 -540)">
+          <use href="#whole-head" />
+          <g fill="#2f2742">
+            <ellipse cx="302" cy="390" rx="14" ry="21" />
+            <ellipse cx="374" cy="390" rx="13" ry="21" />
+            <path d="M314 444Q340 484 364 442Z" />
+          </g>
+        </g>
+        <use
+          href="#whole-armR"
+          transform="translate(103 -670.6) rotate(-37.2) translate(-200 -90)"
+        />
+        <use
+          href="#whole-foreR"
+          transform="translate(208.9 -531.3) rotate(-40.6) translate(-200 -550)"
+        />
+      </g>
+      <g class="title">
+        <text x="1624" y="684">Aquí no se pinta</text>
+        <text x="1624" y="716"><tspan class="en">Leave this part empty</tspan></text>
+      </g>
+      <use href="#joint" transform="translate(1650 1178) scale(0.8)" />
+      <use href="#point" x="1650" y="1232" />
+      <g class="note">
+        <text x="1690" y="1172">Por aquí gira la pieza</text>
+        <text x="1690" y="1194" class="en">The piece turns here</text>
+        <text x="1690" y="1226">Aquí se une otra pieza</text>
+        <text x="1690" y="1248" class="en">Another piece joins here</text>
+      </g>
+    </svg>
+  </body>
+</html>
