@@ -1,0 +1,17 @@
+{
+  "ymd-karaoke": {
+    "url": null,
+    "sha256": null,
+    "file": "./ymd-karaoke"
+  },
+  "minisign": {
+    "url": "https://github.com/jedisct1/minisign/releases/download/2.0.1/minisign-2.0.1-linux.tar.gz",
+    "sha256": "a6e6f0eb5affcd13b730fcd04acc0537c9260ef03eee0b510af2c35255c4273d",
+    "file": "minisign-linux/x86_64/minisign"
+  },
+  "actionlint": {
+    "url": "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz",
+    "sha256": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8",
+    "file": "actionlint"
+  }
+}

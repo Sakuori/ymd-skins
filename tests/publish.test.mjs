@@ -1,0 +1,197 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { Branch } from "../scripts/branch.mjs";
+import { changeGallery } from "../scripts/gallery.mjs";
+import { add, unpack } from "../scripts/list.mjs";
+import { publish } from "../scripts/publish.mjs";
+import { review } from "../scripts/review.mjs";
+import { verify } from "../scripts/sign.mjs";
+import { signAgain, withdrawFrom } from "../scripts/withdraw.mjs";
+import { ADDRESS, ANA, BLAS, CLEAN, KARAOKE, body, entry } from "./support.mjs";
+import { files, folder, gallery, git, github, keyPair, png, proposal, serve } from "./support.mjs";
+
+/** A gallery, its GitHub, and how a proposal gets from one to the other. */
+async function world(t, ...issues) {
+  const branch = gallery(t);
+  const keys = keyPair();
+  const { github: api } = await github(t, { issues });
+  const { fetch } = await files(t, { [ADDRESS]: png(2048, 1280) });
+  const place = { ...keys, remote: branch.remote };
+  const look = async (issue) => {
+    const out = join(folder(t), "reviewed");
+    const result = await review(issue, out, { command: KARAOKE, fetch });
+    return { result: JSON.stringify(result), out };
+  };
+  const accept = (issue, { result, out }) =>
+    publish(issue.number, result, out, { github: api, gallery: place });
+  const send = async (issue) => accept(issue, await look(issue));
+  return { ...branch, keys, api, place, look, accept, send };
+}
+
+test("an accepted proposal is in the gallery, signed", async (t) => {
+  const issue = proposal(12);
+  const { send, list, paths, remote, keys } = await world(t, issue);
+  assert.deepEqual(await send(issue), { id: "luna-12", version: 1 });
+
+  assert.deepEqual(paths(), ["gallery.json", "luna-12/1.png"]);
+  const { number, characters } = list();
+  assert.equal(number, 1);
+  assert.deepEqual(characters, [{ id: "luna-12", version: 1, ...entry() }]);
+  const file = unpack(git(remote, "show", "gallery:gallery.json"));
+  verify(file.list, file.signature, keys.publicKey);
+  assert.equal(git(remote, "cat-file", "-s", "gallery:luna-12/1.png").trim(), `${CLEAN.length}`);
+});
+
+test("a proposal that was edited after its review is not published", async (t) => {
+  const issue = proposal(12);
+  const { look, accept, list } = await world(t, issue);
+  const seen = await look(issue);
+  issue.body = body({ name: "Otra" });
+  await assert.rejects(accept(issue, seen), /edited after its review/);
+  issue.body = body();
+  issue.state = "closed";
+  await assert.rejects(accept(issue, seen), /closed/);
+  assert.throws(list);
+});
+
+test("only the files that were reviewed are published", async (t) => {
+  const issue = proposal(12);
+  const { look, accept, list } = await world(t, issue);
+  const { result, out } = await look(issue);
+  writeFileSync(join(out, "sheet.png"), png(64, 65));
+  await assert.rejects(accept(issue, { result, out }), /not the ones that were reviewed/);
+  writeFileSync(join(out, "sheet.png"), "x");
+  await assert.rejects(accept(issue, { result, out }), /Not a PNG/);
+  const refused = '{"ok":false,"why":"data"}';
+  await assert.rejects(accept(issue, { result: refused, out }), /not accepted/);
+  assert.throws(list);
+});
+
+test("the same person with the same name makes a new version", async (t) => {
+  const issues = [proposal(12), proposal(20), proposal(21, { name: "Sol" })];
+  const { send, paths, commits } = await world(t, ...issues);
+  await send(issues[0]);
+  issues[0].state = "closed";
+  assert.deepEqual(await send(issues[1]), { id: "luna-12", version: 2 });
+  assert.deepEqual(await send(issues[2]), { id: "sol-21", version: 1 });
+  // The first sheet stays for who still has the list that asks for it.
+  assert.deepEqual(paths(), ["gallery.json", "luna-12/1.png", "luna-12/2.png", "sol-21/1.png"]);
+  assert.deepEqual(commits(), [
+    "Publish sol-21, version 1",
+    "Publish luna-12, version 2",
+    "Publish luna-12, version 1",
+  ]);
+});
+
+test("the same name of somebody else is another character", async (t) => {
+  const issues = [proposal(12, {}, ANA), proposal(20, {}, BLAS)];
+  const { send, list, api } = await world(t, ...issues);
+  await send(issues[0]);
+  assert.deepEqual(await send(issues[1]), { id: "luna-20", version: 1 });
+  assert.equal(list().characters.length, 2);
+  assert.equal(await api.authorOf(99), null);
+});
+
+test("a withdrawn character is not offered, and can't come back with its proposal", async (t) => {
+  const issues = [proposal(12), proposal(13, { name: "Sol" }, BLAS)];
+  const { send, place, list, paths } = await world(t, ...issues);
+  await send(issues[0]);
+  await send(issues[1]);
+  await withdrawFrom(place, "luna-12");
+  const { number, characters, withdrawn } = list();
+  assert.deepEqual(
+    [number, characters.map((one) => one.id), withdrawn],
+    [3, ["sol-13"], ["luna-12"]],
+  );
+  assert.deepEqual(paths(), ["gallery.json", "sol-13/1.png"]);
+
+  await assert.rejects(send(issues[0]), /withdrawn/);
+  await assert.rejects(withdrawFrom(place, "luna-12"), /There is no/);
+  for (const id of ["../x-1", "sol", "-1"]) {
+    await assert.rejects(withdrawFrom(place, id), /not an id/);
+  }
+});
+
+test("two that are accepted at once are both published", async (t) => {
+  const issues = [proposal(12), proposal(13, { name: "Sol" }, BLAS)];
+  const { send, place, list } = await world(t, ...issues);
+  await send(issues[0]);
+  let first = true;
+  await changeGallery(place, async (last) => {
+    // While this one is being prepared, the other one gets there.
+    if (first) await send(issues[1]);
+    first = false;
+    return { list: add(last, "mar-14", entry("Mar")), message: "Publish mar-14" };
+  });
+  const { number, characters } = list();
+  assert.deepEqual([number, characters.map((one) => one.id)], [3, ["luna-12", "sol-13", "mar-14"]]);
+});
+
+test("a gallery that nobody signed is not continued", async (t) => {
+  const issues = [proposal(12), proposal(13, { name: "Sol" }, BLAS)];
+  const { send, place, remote, list } = await world(t, ...issues);
+  await send(issues[0]);
+  const before = list();
+
+  const branch = new Branch(remote);
+  const forged = JSON.parse(branch.read("gallery.json"));
+  forged.list = forged.list.replace("Luna", "Lana");
+  branch.commit("Not ours", { "gallery.json": JSON.stringify(forged) });
+  branch.close();
+  await assert.rejects(send(issues[1]), /not of this list/);
+  await assert.rejects(withdrawFrom(place, "luna-12"), /not of this list/);
+  assert.notDeepEqual(list(), before);
+});
+
+test("a wrong key publishes nothing", async (t) => {
+  const { place, list } = await world(t);
+  const { key } = keyPair();
+  const change = (last) => ({ list: add(last, "mar-14", entry("Mar")), message: "x" });
+  await assert.rejects(changeGallery({ ...place, key }, change), /another key/);
+  assert.throws(list);
+});
+
+test("a new key continues the gallery of the old one", async (t) => {
+  const issues = [proposal(12)];
+  const { send, place, list, remote, keys } = await world(t, ...issues);
+  await send(issues[0]);
+  const fresh = keyPair();
+  await assert.rejects(signAgain({ ...place, ...fresh }), /another key/);
+  await signAgain({ ...place, ...fresh, oldKey: keys.publicKey });
+  assert.deepEqual([list().number, list().characters.length], [2, 1]);
+  const file = unpack(git(remote, "show", "gallery:gallery.json"));
+  verify(file.list, file.signature, fresh.publicKey);
+  // And from then on the old one is not needed, nor in the way.
+  await signAgain({ ...place, ...fresh, oldKey: keys.publicKey });
+  assert.equal(list().number, 3);
+});
+
+test("the token goes to its server, and is not in what fails", async (t) => {
+  const seen = [];
+  const remote = await serve(t, (request, response) => {
+    seen.push(request.headers.authorization);
+    response.writeHead(500).end();
+  });
+  // In another process: here nobody would answer git while it is waited for.
+  const script = `import { Branch } from ${JSON.stringify(new URL("../scripts/branch.mjs", import.meta.url).href)};
+    try { new Branch(${JSON.stringify(`${remote}/x.git`)}, "a-token") } catch (error) { console.log(error.message) }`;
+  const at = folder(t);
+  mkdirSync(join(at, "tmp"));
+  const env = {
+    ...process.env,
+    TMPDIR: join(at, "tmp"),
+    TEMP: join(at, "tmp"),
+    TMP: join(at, "tmp"),
+  };
+  const run = spawn(process.execPath, ["--input-type=module", "-e", script], { env });
+  let out = "";
+  run.stdout.on("data", (part) => (out += part));
+  await new Promise((done) => run.on("close", done));
+  assert.match(out, /git ls-remote failed/);
+  assert.equal(seen[0], `basic ${btoa("x-access-token:a-token")}`);
+  assert(!out.includes("a-token") && !out.includes(btoa("x-access-token:a-token")));
+  assert.deepEqual(readdirSync(join(at, "tmp")), []);
+});
