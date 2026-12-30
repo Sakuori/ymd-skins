@@ -8,8 +8,8 @@ const WHY = {
     "The sheet or the data can't be read. Save the sheet as PNG again.",
   ],
   format: [
-    "La hoja tiene que ser un PNG de 8 bits, sin animación.",
-    "The sheet has to be a PNG of 8 bits, with no animation.",
+    "La hoja tiene que ser un PNG transparente de 8 bits por color, sin animación.",
+    "The sheet has to be a transparent PNG with 8 bits per color and no animation.",
   ],
   size: [
     "La hoja tiene que medir 2048×1280 y pesar 4 MB como mucho.",

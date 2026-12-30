@@ -74,7 +74,7 @@ export function pixels(bytes) {
       rgba[at] = raw[y * (line + 1) + 1 + i] + guess;
     }
   }
-  return { w, h, alpha: (x, y) => rgba[(y * w + x) * 4 + 3] };
+  return { w, h, rgba, alpha: (x, y) => rgba[(y * w + x) * 4 + 3] };
 }
 
 function paeth(a, b, c) {

@@ -8,7 +8,8 @@ import { markOf } from "../scripts/form.mjs";
 import { readFolder, readResult } from "../scripts/reviewed.mjs";
 import { review } from "../scripts/review.mjs";
 import { ADDRESS, CLEAN, DATA, KARAOKE, SMALL } from "./support.mjs";
-import { files, folder, here, png, proposal } from "./support.mjs";
+import { files, folder, here, pixels, png, proposal } from "./support.mjs";
+import { CELLS } from "./cells.mjs";
 
 const SHEET = png(2048, 1280);
 
@@ -116,3 +117,57 @@ test("the log has no orders for GitHub", () => {
   assert.match(run.stdout, /^Error: There is no .+\n$/);
   assert.doesNotMatch(run.stdout, /::|##\[/);
 });
+
+test(
+  "the real ymd-karaoke says what is wrong with the words that are known here",
+  { skip: !process.env.YMD_KARAOKE && "there is no YMD_KARAOKE: check.yml has it" },
+  async (t) => {
+    const xolo = readFileSync(here("../characters/xolo/sheet.png"));
+    const { w, h, rgba } = pixels(xolo);
+    /** Xolo's sheet with a rectangle of one color, or of nothing. */
+    const painted = (left, top, wide, high, color = [0, 0, 0, 0]) => {
+      const rows = Buffer.alloc((w * 4 + 1) * h);
+      for (let y = 0; y < h; y++) rgba.copy(rows, y * (w * 4 + 1) + 1, y * w * 4, (y + 1) * w * 4);
+      for (let y = top; y < top + high; y++) {
+        for (let x = left; x < left + wide; x++) rows.set(color, y * (w * 4 + 1) + 1 + x * 4);
+      }
+      return png(w, h, { rows });
+    };
+    const data = JSON.parse(DATA);
+    const changed = (more) => ({ data: JSON.stringify({ ...data, ...more }) });
+    const { head, armR, armL, legL } = CELLS;
+    const red = [255, 0, 0, 255];
+    const options = { command: [process.env.YMD_KARAOKE] };
+
+    for (const [fields, sheet, why, piece] of [
+      [{}, png(2048, 1280), "empty", "head"],
+      [{}, painted(armR.x, armR.y, armR.w, armR.h), "empty", "armR"],
+      [{}, painted(head.x, 300, 4, 4, red), "edge", "head"],
+      [{}, painted(1700, 1000, 9, 9, red), "outside"],
+      [{}, png(2048, 1281), "size"],
+      [{}, Buffer.from("<svg/>"), "format"],
+      [{}, xolo.subarray(0, -40), "format"],
+      [changed({ face: { ...data.face, ink: "red" } }), xolo, "data"],
+      [changed({ version: 2 }), xolo, "data"],
+      [changed({ points: { mouth: [700, 452] } }), xolo, "point", "head"],
+      [changed({ points: { mic: [1000, 1100] } }), xolo, "point", "foreR"],
+    ]) {
+      const { result, left } = await reviewed(t, fields, sheet, options);
+      assert.deepEqual(result, { ok: false, why, ...(piece && { piece }) });
+      assert.deepEqual(left, []);
+    }
+
+    // Without the pieces that can be left out, and with the name that the template leaves empty: the
+    // one of the form counts.
+    for (const [fields, sheet] of [
+      [{}, xolo],
+      [{}, painted(armL.x, armL.y, armL.w, armL.h)],
+      [{}, painted(legL.x, legL.y, legL.w, legL.h)],
+      [changed({ name: "", author: "" }), xolo],
+    ]) {
+      const { result, out } = await reviewed(t, fields, sheet, options);
+      assert.deepEqual([result.ok, result.name, result.author], [true, "Luna", "Ana"]);
+      assert.equal(readFolder(out).character.data.name, "Luna");
+    }
+  },
+);
