@@ -38,7 +38,9 @@ body:
     id: sheet
     attributes:
       label: Hoja · Sheet
-      description: Arrastra aquí tu `sheet.png` · Drag your `sheet.png` here
+      description: |
+        Arrastra aquí tu `sheet.png`. Será público con lo que tu editor guarde dentro, como tu nombre.
+        _Drag your `sheet.png` here. It will be public with what your editor keeps inside, like your name._
     validations:
       required: true
       accept: ".png"

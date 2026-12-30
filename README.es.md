@@ -26,7 +26,7 @@ Son los personajes de **Ver más**, en el Karaoke de [ymd](https://github.com/Sa
 3. Pulsa **Probar mi carpeta**. Tu personaje canta al momento, y si algo está mal ymd te dice qué pieza es.
 4. Pulsa **Enviar a la galería**. El formulario se abre con tus datos, y solo tienes que arrastrar la hoja. Hace falta una cuenta de GitHub, pero no saber usar Git.
 
-La respuesta llega en la misma página, en unos minutos. Si hay que cambiar algo, edita tu propuesta y se revisa otra vez. Para enviar otra versión más adelante, usa el mismo nombre desde la misma cuenta.
+La respuesta llega en la misma página, en unos minutos. Si hay que cambiar algo, edita tu propuesta y se revisa otra vez. Para enviar otra versión más adelante, usa el mismo nombre desde la misma cuenta. Con otro nombre es otro personaje.
 
 ## La hoja
 
@@ -69,8 +69,8 @@ Si tu personaje no tiene la forma del muñeco, di dónde está cada cosa en `poi
 ## Qué pasa con una propuesta
 
 1. Una tarea sin permisos descarga la hoja, la revisa y la pinta de nuevo desde sus píxeles. Nada más de tu archivo sigue adelante.
-2. Otra contesta en la propuesta.
-3. Quien cuida la galería mira el dibujo, y lo acepta o dice por qué no.
+2. Otra contesta en la propuesta, con una página donde se ve la copia.
+3. Quien cuida la galería mira esa copia limpia, y la acepta o dice por qué no.
 4. Se publica esa misma copia limpia, en una lista firmada que ymd comprueba antes de enseñarla.
 
 Todo está en [`.github/workflows`](.github/workflows) y [`scripts`](scripts), sin dependencias. `node --test` pasa las pruebas, con Node 24 o más nuevo. [MAINTAINING.md](MAINTAINING.md) es para quien cuida la galería.

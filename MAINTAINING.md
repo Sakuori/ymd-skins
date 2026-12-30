@@ -79,23 +79,31 @@ Es **Xolo**. Abre el formulario como cualquiera, con los datos y la hoja de [`ch
 ## Aceptar
 
 1. Llega una propuesta, y en unos minutos tiene una respuesta. Si no está en orden, no hay nada que hacer: su autor la edita y se revisa otra vez.
-2. Si está en orden, mira el dibujo en la respuesta. Lo que decides tú es lo que la máquina no puede ver: si es de otra persona, un personaje conocido, alguien real o una marca, y si ofende. Mira también el nombre y el autor.
-3. Para verlo cantar, guarda la hoja y los datos en una carpeta, y en ymd pulsa **Probar mi carpeta**.
-4. En **Actions**, abre la última ejecución de **Proposal #…** de esa propuesta y pulsa **Review deployments → gallery → Approve and deploy**.
+2. Si está en orden, abre **Ver la copia limpia** en la respuesta. Es una página con lo que se publicaría: el personaje montado, su hoja y su dibujo pequeño, sobre el fondo oscuro de ymd y sobre uno claro, y sus datos.
+3. **Decide con esa página, no con la imagen de la propuesta.** Esa es el archivo que se envió: puede verse distinta, o esconder algo blanco sobre el fondo blanco de GitHub.
+4. Mira en la respuesta si es un personaje nuevo o **reemplaza** a otro, y a cuál.
+5. Pulsa el **código** de la respuesta. Lleva a la ejecución que espera, donde la tarea se llama **Publish** y el código.
+6. Compara los tres: el de la página, el de la respuesta y el de la tarea. Si son iguales, pulsa **Review deployments → gallery → Approve and deploy**. Si alguno es distinto, la editaron mientras mirabas: vuelve a la propuesta y empieza otra vez.
 
-Al terminar, la propuesta se cierra sola con el id. Se pueden aceptar varias seguidas.
+Entra siempre desde la respuesta, no desde la lista de **Actions**: ahí todas las de una propuesta se llaman igual. Al terminar, la propuesta se cierra sola con el id. Se pueden aceptar varias seguidas.
+
+Lo que decides tú es lo que la máquina no puede ver: si el dibujo es de otra persona, un personaje conocido, alguien real o una marca, y si ofende. Mira también el nombre y el autor. Para verlo cantar, guarda la hoja y los datos de la propuesta en una carpeta, y en ymd pulsa **Probar mi carpeta**.
 
 **Si no la aceptas**, pulsa **Reject**, escribe en la propuesta por qué, y ciérrala si no tiene arreglo.
 
-**Si la editan mientras espera**, esa aprobación ya no vale y sale otra. Una que espera 30 días caduca: se edita la propuesta para que se revise de nuevo.
+**Si la editan mientras espera**, esa aprobación ya no vale y sale otra, con otro código. Una que espera 30 días caduca: se edita la propuesta para que se revise de nuevo.
 
-**Si la misma persona usa el mismo nombre**, es una versión nueva de su personaje, con el mismo id. Se sabe por quién abrió la propuesta de la primera, así que no borres propuestas publicadas. Con otro nombre, u otra persona, es otro personaje.
+**Si la misma persona usa el mismo nombre**, es una versión nueva de su personaje, con el mismo id. Da igual que cambie las mayúsculas o los espacios. Se sabe por quién abrió la propuesta de la primera, así que no borres propuestas publicadas. Con otro nombre, u otra persona, es otro personaje, aunque sus ids se parezcan. Cada propuesta da un solo personaje: para otro hace falta otra.
+
+### Cuándo se ve en ymd
+
+GitHub guarda la lista 5 minutos (`max-age=300`), así que ese tiempo puede seguir llegando la anterior. A quien ya vio la nueva y recibe la anterior, ymd le dice **La galería no se pudo comprobar**: no acepta volver atrás. Se arregla solo al pasar esos minutos. No publiques ni retires otra vez por eso.
 
 ## Retirar
 
 En **Actions → Withdraw → Run workflow**, escribe el id, como `luna-12`, y acéptalo. Desaparece de la lista y su hoja se borra de la rama. Ese id no vuelve: si se arregla, hace falta otra propuesta.
 
-- ymd deja de ofrecerlo la próxima vez que lee la lista, y puede tardar unos minutos. Quien ya lo tiene lo conserva.
+- ymd deja de ofrecerlo la próxima vez que lee la lista, que [puede tardar 5 minutos](#cuándo-se-ve-en-ymd). Quien ya lo tiene lo conserva.
 - La hoja sigue en la historia de `gallery`. Si tiene que desaparecer del todo, por ejemplo por una reclamación legal, hay que quitar un momento la regla de esa rama, reescribirla sin ese archivo y pedir a GitHub que limpie lo que guarda. La propuesta también enseña el dibujo: bórralo de ahí.
 
 Los reportes llegan como issues con la etiqueta `report`. Contéstalos, y retira el personaje si hace falta.
@@ -141,6 +149,8 @@ La documentación de GitHub no dice esto, o aquí no se pudo ver. Pruébalo con 
 - [ ] Que ymd rellena el nombre, el autor y los datos al abrir el formulario.
 - [ ] Que **review** descarga el repositorio sin ningún permiso, y la hoja sin cuenta.
 - [ ] Que `ymd-karaoke` arranca en `ubuntu-24.04`, que necesita `libasound.so.2`.
+- [ ] Que **Ver la copia limpia** se abre en el navegador, sin descargar nada, y se ven los dibujos. GitHub lo dice para un HTML sin comprimir, pero no qué le deja hacer. Si se descarga, al abrirla se ve igual.
+- [ ] Que la tarea que espera se llama **Publish** y el código, también en la ventana donde se acepta.
 - [ ] Que al editar una propuesta se cancela la aprobación que esperaba. Si no se cancela, acepta la antigua: tiene que fallar con «The proposal was edited after its review».
 - [ ] Que al rechazar una aprobación, la respuesta dice que no se publicó.
 - [ ] Que puedes aceptar una propuesta tuya y una retirada, y que no te deja saltarte el paso.

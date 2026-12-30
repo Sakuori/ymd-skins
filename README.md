@@ -26,7 +26,7 @@ These are the characters of **See more**, in the Karaoke of [ymd](https://github
 3. Press **Try my folder**. Your character sings at once, and if something is wrong ymd says which piece it is.
 4. Press **Send to the gallery**. The form opens with your data in it, and you only drag the sheet. It takes a GitHub account, and no Git.
 
-The answer comes in the same page, in a few minutes. If something has to change, edit your proposal and it is checked again. To send a new version later, use the same name from the same account.
+The answer comes in the same page, in a few minutes. If something has to change, edit your proposal and it is checked again. To send a new version later, use the same name from the same account. With another name it is another character.
 
 ## The sheet
 
@@ -69,9 +69,9 @@ If your character is not built like the mannequin, say where things are in `poin
 ## What happens to a proposal
 
 1. A task with no permissions downloads the sheet, checks it and paints it again from its pixels. Nothing else of your file goes on.
-2. Another one answers in the proposal.
-3. Who keeps the gallery looks at the drawing, and accepts it or says why not.
-4. That same clean copy is published, in a signed list that ymd checks before it shows it.
+2. Another one answers in the proposal, with a page where the copy can be seen.
+3. Who keeps the gallery looks at that clean copy, and accepts it or says why not.
+4. That same copy is published, in a signed list that ymd checks before it shows it.
 
 Everything is in [`.github/workflows`](.github/workflows) and [`scripts`](scripts), with no dependencies. `node --test` runs the tests, with Node 24 or later. [MAINTAINING.md](MAINTAINING.md) (in Spanish) is for who keeps the gallery.
 

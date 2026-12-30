@@ -11,6 +11,8 @@ A program looks at the files, and a person looks at every drawing before it gets
 
 The keeper of the gallery decides, and says why in the proposal.
 
+What you drag to the form is public as it is, with what your editor keeps inside it: maybe your name, your program or a place. The copy that is published has none of that.
+
 ## To report one
 
 Use **Report** in the character's card in ymd, or [the form](https://github.com/Sakuori/ymd-skins/issues/new?template=report.yml). If the drawing is yours, say where the original can be seen. What you write there is public, so leave out your personal data.
@@ -31,6 +33,8 @@ Un programa mira los archivos, y una persona mira cada dibujo antes de que entre
 4. **Lo compartes con la licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es).** Cualquiera puede usarlo y cambiarlo, también para ganar dinero, si nombra a su autor. Eso no se le puede quitar a quien ya lo tiene.
 
 Quien cuida la galería decide, y dice por qué en la propuesta.
+
+Lo que arrastras al formulario es público tal como está, con lo que tu editor guarda dentro: quizá tu nombre, tu programa o un lugar. La copia que se publica no lleva nada de eso.
 
 ## Para reportar uno
 
