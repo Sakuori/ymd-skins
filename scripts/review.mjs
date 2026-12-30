@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { TooBig, download } from "./download.mjs";
-import { Fault, WHYS } from "./fault.mjs";
+import { Fault } from "./fault.mjs";
 import { readWritten } from "./character.mjs";
 import { markOf, readForm } from "./form.mjs";
 import { FILES, readFolder, sumsOf } from "./reviewed.mjs";
@@ -27,7 +27,7 @@ function clean({ command, patience = PATIENCE }, from, to) {
   if (run.error) throw run.error;
   const last = JSON.parse(run.stdout.trim().split("\n").at(-1) || "null");
   if (run.status === 0 && last?.type === "done") return;
-  if (last?.type === "error" && last.kind === "character" && WHYS.includes(last.why)) {
+  if (last?.type === "error" && last.kind === "character") {
     throw new Fault(last.why, last.piece);
   }
   throw new Error("ymd-karaoke did not finish");

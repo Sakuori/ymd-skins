@@ -7,6 +7,7 @@ import { sha256 } from "../scripts/download.mjs";
 import { markOf } from "../scripts/form.mjs";
 import { readChecked, readFolder, readResult } from "../scripts/reviewed.mjs";
 import { review } from "../scripts/review.mjs";
+import { hand, need } from "../scripts/run.mjs";
 import { ADDRESS, CLEAN, DATA, KARAOKE, SMALL } from "./support.mjs";
 import { files, folder, here, pixels, png, proposal } from "./support.mjs";
 import { CELLS } from "./cells.mjs";
@@ -121,6 +122,17 @@ test("nothing of a proposal is taken as an order", async (t) => {
     assert.equal(readFileSync(output, "utf8"), 'ok=false\nresult={"ok":false,"why":"data"}\n');
     assert.deepEqual(readdirSync(at).toSorted(), ["event.json", "output"]);
   }
+});
+
+test("a job without what it needs stops, and gives nothing with two lines to the next one", (t) => {
+  const at = folder(t);
+  process.env.GITHUB_OUTPUT = join(at, "output");
+  t.after(() => delete process.env.GITHUB_OUTPUT);
+  assert.throws(() => need("NOBODY_SETS_THIS"), /NOBODY_SETS_THIS is not set/);
+  for (const value of ["a\nready=true", "a\rready=true"]) {
+    assert.throws(() => hand("code", value), /more than one line/);
+  }
+  assert.deepEqual(readdirSync(at), []);
 });
 
 test("the log has no orders for GitHub", () => {

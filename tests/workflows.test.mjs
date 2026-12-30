@@ -165,6 +165,29 @@ test("no job leaves its token where another program finds it", () => {
   }
 });
 
+test("what is reviewed lasts as long as an approval can wait, and no job hangs", () => {
+  for (const [name, job] of Object.entries(JOBS)) {
+    assert.match(job, /^ {4}timeout-minutes: (5|10)$/m, name);
+    for (const step of job
+      .split(/^ {6}- /m)
+      .filter((one) => one.includes("actions/upload-artifact@"))) {
+      for (const line of ["retention-days: 30", "overwrite: true", "if-no-files-found: error"]) {
+        assert(step.includes(`          ${line}\n`), `${name}: ${line}`);
+      }
+    }
+  }
+});
+
+test("the real programs are also tried", () => {
+  // Without them, their tests are skipped and nobody would notice.
+  for (const name of ["MINISIGN", "YMD_KARAOKE"]) {
+    assert.match(
+      JOBS["check.yml check"],
+      new RegExp(`^ {10}${name}: \\$\\{\\{ runner\\.temp \\}\\}/tools/`, "m"),
+    );
+  }
+});
+
 test("nothing that somebody writes gets into a command", () => {
   for (const { name, text } of WORKFLOWS) {
     const commands = commandsOf(text);

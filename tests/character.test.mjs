@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readCleaned, readWritten } from "../scripts/character.mjs";
+import { object } from "../scripts/shape.mjs";
 import { measure } from "../scripts/png.mjs";
 import { DATA, character, chunk, png } from "./support.mjs";
 
@@ -64,6 +65,7 @@ test("a character that makes no sense is not published", () => {
     (one) => (one.pieces.tail = one.pieces.head),
     (one) => delete one.pieces.head,
     (one) => (one.pieces.head = { ...one.pieces.head, w: 65 }),
+    (one) => (one.pieces.head = { ...one.pieces.head, h: 65 }),
     (one) => (one.pieces.head = { ...one.pieces.head, x: 0.5 }),
     (one) => (one.pieces.head = { ...one.pieces.head, flip: "yes" }),
   ]) {
@@ -106,11 +108,18 @@ test("a sheet is only a picture", () => {
     [headed(7, 0), /wrong size/],
     [damaged, /damaged/],
     [png(2000, 10), /wrong size/],
+    [png(10, 2000), /wrong size/],
     [png(20, 10, { depth: 16 }), /not used/],
     [png(20, 10, { rows: Buffer.alloc(5) }), /cut/],
     [png(20, 10, { rows: Buffer.alloc(1e6) }), /larger/],
   ]) {
     assert.throws(() => measure(picture, 1024), why);
+  }
+});
+
+test("what is not an object is not looked into", () => {
+  for (const value of [null, [], "text", 5, undefined]) {
+    assert.throws(() => object({})(value), /is not an object/);
   }
 });
 
