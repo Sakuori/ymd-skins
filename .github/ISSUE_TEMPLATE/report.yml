@@ -1,0 +1,36 @@
+name: Reportar · Report
+description: Algo va mal con un personaje de la galería · Something is wrong with a character of the gallery
+title: "Reporte: "
+labels: [report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lo que escribas aquí es público.
+        _What you write here is public._
+
+  - type: input
+    id: character
+    attributes:
+      label: Personaje · Character
+      description: Su id, como `luna-12` · Its id, like `luna-12`
+    validations:
+      required: true
+
+  - type: dropdown
+    id: reason
+    attributes:
+      label: Qué pasa · What is wrong
+      options:
+        - El dibujo es de otra persona · The drawing belongs to somebody else
+        - Es un personaje conocido, una persona real o una marca · It is a known character, a real person or a brand
+        - Es ofensivo · It is offensive
+        - Se ve mal en ymd · It looks wrong in ymd
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Detalles · Details
+      description: Si es tuyo, dónde se ve el original · If it is yours, where the original can be seen

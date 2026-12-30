@@ -1,0 +1,42 @@
+# Tests the scripts and looks at the workflows, with the same programs that the gallery uses.
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: |
+          for tool in actionlint minisign ymd-karaoke; do
+            node scripts/tool.mjs "$tool" "$RUNNER_TEMP/tools"
+          done
+      - run: |
+          "$RUNNER_TEMP/tools/actionlint" -color
+      - run: node --test
+        env:
+          MINISIGN: ${{ runner.temp }}/tools/minisign
+          YMD_KARAOKE: ${{ runner.temp }}/tools/ymd-karaoke

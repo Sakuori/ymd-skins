@@ -1,0 +1,59 @@
+name: Personaje · Character
+description: Propón un personaje para la galería · Propose a character for the gallery
+title: "Personaje: "
+labels: [character]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Es más fácil desde ymd: **Enviar a la galería** abre esto con los datos puestos, y solo falta arrastrar la hoja.
+        _It is easier from ymd: **Send to the gallery** opens this with the data in place, and only the sheet is left to drag._
+
+  - type: input
+    id: name
+    attributes:
+      label: Nombre · Name
+      description: El del personaje · The one of the character
+    validations:
+      required: true
+
+  - type: input
+    id: author
+    attributes:
+      label: Autor · Author
+      description: Así se te nombra en ymd · This is how ymd names you
+    validations:
+      required: true
+
+  - type: textarea
+    id: data
+    attributes:
+      label: Datos · Data
+      description: Lo que hay en tu `character.json` · What is in your `character.json`
+      render: json
+    validations:
+      required: true
+
+  - type: upload
+    id: sheet
+    attributes:
+      label: Hoja · Sheet
+      description: Arrastra aquí tu `sheet.png` · Drag your `sheet.png` here
+    validations:
+      required: true
+      accept: ".png"
+
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Reglas · Rules
+      description: "[Enteras aquí · All of them here](https://github.com/Sakuori/ymd-skins/blob/main/RULES.md)"
+      options:
+        - label: El dibujo es mío. · The drawing is my own.
+          required: true
+        - label: No es un personaje conocido, una persona real ni una marca. · It is not a known character, a real person or a brand.
+          required: true
+        - label: No tiene nada ofensivo. · There is nothing offensive in it.
+          required: true
+        - label: Lo comparto con la licencia CC BY 4.0, que pide nombrar al autor. · I share it under CC BY 4.0, which asks to name the author.
+          required: true

@@ -1,0 +1,44 @@
+# Takes a character out of the gallery, by hand. It also waits for the approval of `gallery`.
+name: Withdraw
+
+run-name: Withdraw ${{ inputs.id || 'nothing, and sign again' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: The id of the character, like luna-12. Without one, the list is only signed again
+        required: false
+        type: string
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  withdraw:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: gallery
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node scripts/tool.mjs minisign "$RUNNER_TEMP/tools"
+      - name: Withdraw
+        env:
+          GALLERY_KEY: ${{ secrets.GALLERY_KEY }}
+          GALLERY_KEY_PASSWORD: ${{ secrets.GALLERY_KEY_PASSWORD }}
+          GITHUB_TOKEN: ${{ github.token }}
+          ID: ${{ inputs.id }}
+          MINISIGN: ${{ runner.temp }}/tools/minisign
+        run: node scripts/withdraw.mjs
