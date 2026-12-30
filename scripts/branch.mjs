@@ -37,8 +37,10 @@ export class Branch {
       this.#git(["init", "--quiet", "--bare"]);
       this.#git(["remote", "add", "origin", remote]);
       this.tip = this.#remoteTip();
-      const last = ["--depth=1", "--filter=blob:none", "origin", REF];
-      if (this.tip) this.#git(["fetch", "--quiet", ...last]);
+      if (this.tip) {
+        this.#git(["fetch", "--quiet", "--depth=1", "--filter=blob:none", "origin", REF]);
+        this.tip = this.#git(["rev-parse", "FETCH_HEAD"]).trim();
+      }
     } catch (error) {
       this.close();
       throw error;
