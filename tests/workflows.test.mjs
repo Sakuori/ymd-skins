@@ -145,6 +145,8 @@ test("the page is only made of what was accepted in the review", () => {
   // The one that is replaced is the one that is uploaded, whose name is the one of its file.
   const [, name, path] = JOBS["propose.yml show"].match(/ name: (character\S+)\n +path: (.+)/);
   assert(path.endsWith(`/${name}`));
+  // In a zip the browser would not open it.
+  assert.match(JOBS["propose.yml show"], /^ {10}archive: false$/m);
 });
 
 test("a character is only withdrawn with what is in main", () => {
