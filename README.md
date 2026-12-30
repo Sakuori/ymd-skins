@@ -32,7 +32,7 @@ The answer comes in the same page, in a few minutes. If something has to change,
 
 ![The guide: eight cells with a gray mannequin, and a cross where each piece turns](guide/guide.png)
 
-`sheet.png` is a transparent PNG of 2048×1280, with 8 bits per color and 4 MB at most. Each piece goes in its cell, without touching the edge. A pixel is a unit of the character, that is 1130 tall.
+`sheet.png` is a transparent PNG of 2048×1280, not animated, with 8 bits per color and 4 MB at most. Each piece goes in its cell, without touching the edge. A pixel is a unit of the character, that is 1130 tall.
 
 | Piece                     | Cell (x, y, width, height) | It turns at, inside its cell | How to paint it                           |
 | ------------------------- | -------------------------- | ---------------------------- | ----------------------------------------- |
@@ -51,7 +51,7 @@ ymd draws the eyes and the mouth, so that all of them can blink and sing. If the
 
 `character.json` has the name, the author and the colors of the face. [Xolo's](characters/xolo/character.json) is a good example, next to [its sheet](characters/xolo/sheet.png).
 
-If your character is not built like the mannequin, say where things are in `points`, in pixels of the whole sheet as your editor shows them. Each one that you leave out stays where the guide has it.
+If your character is not built like the mannequin, say where things are in `points`, in pixels of the whole sheet as your editor shows them. Each one that you leave out stays where the guide has it. Arms and legs can measure from 60 to 140% of the ones of the mannequin.
 
 | Point                   | In the guide              | What it is                            |
 | ----------------------- | ------------------------- | ------------------------------------- |

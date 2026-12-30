@@ -32,7 +32,7 @@ La respuesta llega en la misma página, en unos minutos. Si hay que cambiar algo
 
 ![La guía: ocho casillas con un muñeco gris, y una cruz donde gira cada pieza](guide/guide.png)
 
-`sheet.png` es un PNG transparente de 2048×1280, de 8 bits por color y 4 MB como mucho. Cada pieza va en su casilla, sin tocar el borde. Un píxel es una unidad del personaje, que mide 1130 de alto.
+`sheet.png` es un PNG transparente de 2048×1280, sin animación, de 8 bits por color y 4 MB como mucho. Cada pieza va en su casilla, sin tocar el borde. Un píxel es una unidad del personaje, que mide 1130 de alto.
 
 | Pieza                         | Casilla (x, y, ancho, alto) | Gira en, dentro de su casilla | Cómo se pinta                             |
 | ----------------------------- | --------------------------- | ----------------------------- | ----------------------------------------- |
@@ -51,7 +51,7 @@ ymd dibuja los ojos y la boca, para que todos puedan parpadear y cantar. Si la o
 
 `character.json` tiene el nombre, el autor y los colores de la cara. El de [Xolo](characters/xolo/character.json) es un buen ejemplo, junto a [su hoja](characters/xolo/sheet.png).
 
-Si tu personaje no tiene la forma del muñeco, di dónde está cada cosa en `points`, en píxeles de la hoja entera, tal como los enseña tu editor. Lo que no pongas se queda donde lo tiene la guía.
+Si tu personaje no tiene la forma del muñeco, di dónde está cada cosa en `points`, en píxeles de la hoja entera, tal como los enseña tu editor. Lo que no pongas se queda donde lo tiene la guía. Los brazos y las piernas pueden medir del 60 al 140 % de los del muñeco.
 
 | Punto                   | En la guía                | Qué es                             |
 | ----------------------- | ------------------------- | ---------------------------------- |

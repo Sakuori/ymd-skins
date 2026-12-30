@@ -112,7 +112,13 @@ Los reportes llegan como issues con la etiqueta `report`. Contéstalos, y retira
 
 Cada persona tiene una propuesta abierta a la vez: la primera es la que cuenta.
 
-**Límites de la lista.** Pesa 2 MB como mucho y tiene hasta 500 personajes. Antes llega el peso: Xolo ocupa 20 KB, así que caben unos 95 como él. Si no cabe otro, la tarea lo dice y no publica nada. Entonces hay que retirar alguno, o cambiar primero los límites en ymd.
+### Cuántos caben
+
+ymd lee una lista de 2 MB como mucho. Casi todo lo ocupa el dibujo pequeño de cada personaje, así que **se llena cerca de los 100**, mucho antes del máximo de 500. Al publicar, el final del registro dice por cuánto va: «The list is at 45 % of what ymd reads».
+
+Si el siguiente no cabe, no se publica y la galería se queda como estaba. La tarea lo dice: «The list is full, so nothing changed». Retirar uno hace sitio para otro.
+
+**Al pasar del 80 % hay que partir la lista**, y eso empieza en ymd: una versión que lea los dibujos pequeños aparte, o varias listas, todas firmadas. Los scripts se cambian cuando esa versión ya esté publicada, porque las anteriores solo entienden una lista entera. Subir el límite de 2 MB también necesita una versión nueva de ymd.
 
 ## Cambiar la clave
 
