@@ -217,7 +217,7 @@ export async function github(t, { issues = [], comments = [] } = {}) {
     response.writeHead(value ? 200 : 404).end(JSON.stringify(value ?? {}));
   });
   const real = new GitHub({ api, repository: "Sakuori/ymd-skins", token: "a-token" });
-  return { github: real, issues, comments };
+  return { github: real, api, issues, comments };
 }
 
 // ---- the gallery

@@ -13,8 +13,12 @@ import { files, folder, here, png, proposal } from "./support.mjs";
 const SHEET = png(2048, 1280);
 
 /** Reviews a proposal with that sheet, and gives also what was left. */
-async function reviewed(t, fields, sheet = SHEET, options) {
-  const out = join(folder(t), "reviewed");
+async function reviewed(
+  t,
+  fields,
+  sheet = SHEET,
+  { out = join(folder(t), "reviewed"), ...options } = {},
+) {
   const { fetch, asked } = await files(t, { [ADDRESS]: sheet });
   const program = { command: KARAOKE, fetch, ...options };
   const result = await review(proposal(12, fields), out, program);
@@ -70,7 +74,9 @@ test("a program that falls, hangs or leaves something else is not believed", asy
   await assert.rejects(reviewed(t, { name: "Se cae" }), /did not finish/);
   await assert.rejects(reviewed(t, { name: "Se cuelga" }, SHEET, { patience: 300 }), /ETIMEDOUT/);
   await assert.rejects(reviewed(t, { name: "Otro archivo" }), /other files/);
-  await assert.rejects(reviewed(t, { name: "Con más" }), /wrong size/);
+  const out = folder(t);
+  await assert.rejects(reviewed(t, { name: "Con más" }, SHEET, { out }), /wrong size/);
+  assert.deepEqual(readdirSync(out), []);
 });
 
 test("the program that opens the drawing sees nothing of the job", async (t) => {
@@ -99,4 +105,14 @@ test("nothing of a proposal is taken as an order", async (t) => {
     assert.equal(readFileSync(output, "utf8"), 'ok=false\nresult={"ok":false,"why":"data"}\n');
     assert.deepEqual(readdirSync(at).toSorted(), ["event.json", "output"]);
   }
+});
+
+test("the log has no orders for GitHub", () => {
+  const word = "::error::x\n::set-env name=x::y ##[command]x";
+  const run = spawnSync(process.execPath, [here("../scripts/tool.mjs"), word, "none"], {
+    encoding: "utf8",
+  });
+  assert.equal(run.status, 1);
+  assert.match(run.stdout, /^Error: There is no .+\n$/);
+  assert.doesNotMatch(run.stdout, /::|##\[/);
 });
