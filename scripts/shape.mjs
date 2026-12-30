@@ -10,12 +10,14 @@ const no = (at, what) => {
 /** Invisible or misleading characters: controls, the ones that turn a text around, line breaks. The
  * two that join letters stay: some alphabets and emojis need them. */
 const HIDDEN = /[\p{Cc}\p{Co}\p{Cs}\p{Zl}\p{Zp}]|(?![\u200c\u200d])\p{Cf}/u;
+/** But a text of nothing else is empty for ymd, that would refuse it. */
+const SEEN = /[\p{L}\p{N}\p{P}\p{S}]/u;
 
 export const TEXT = 40;
 
 export const isText = (value) =>
   typeof value === "string" &&
-  value !== "" &&
+  SEEN.test(value) &&
   value === value.trim() &&
   [...value].length <= TEXT &&
   !HIDDEN.test(value);

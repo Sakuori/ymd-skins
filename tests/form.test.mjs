@@ -115,7 +115,15 @@ test("all the rules have to be ticked", () => {
 });
 
 test("a name and an author are short texts with nothing hidden", () => {
-  for (const name of ["", "_No response_", "x".repeat(41), "a\u202eb", "a\u200bb", "a\u0007b"]) {
+  for (const name of [
+    "",
+    "_No response_",
+    "x".repeat(41),
+    "a\u202eb",
+    "a\u200bb",
+    "a\u0007b",
+    "\u200d",
+  ]) {
     assert.equal(why({ name }), "text", JSON.stringify(name));
     assert.equal(why({ author: name }), "text", JSON.stringify(name));
   }
