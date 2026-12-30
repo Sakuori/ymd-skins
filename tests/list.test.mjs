@@ -6,6 +6,7 @@ import {
   ID,
   WEIGHT,
   add,
+  fullness,
   pack,
   readList,
   unpack,
@@ -85,9 +86,12 @@ test("a list over 2 MB is not signed", () => {
     for (let i = 1; i < 30; i++) list = add(list, `luna-${i}`, { ...luna, small });
   };
   fill();
-  assert.throws(() => writeList(list), /too big/);
+  assert.throws(() => writeList(list), /The list is full, so nothing changed.+ 2000000 at most/);
   const fits = { ...list, characters: list.characters.slice(0, 8) };
-  assert(Buffer.byteLength(pack(writeList(fits), "s".repeat(400))) <= WEIGHT);
+  const weight = Buffer.byteLength(pack(writeList(fits), "s".repeat(400)));
+  assert(weight <= WEIGHT);
+  assert(Math.abs(fullness(fits) - (weight / WEIGHT) * 100) < 2);
+  assert(fullness(list) > 100 && fullness(EMPTY) === 1);
 });
 
 test("an id says which proposal it is of", () => {

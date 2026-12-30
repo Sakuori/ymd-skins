@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Branch } from "../scripts/branch.mjs";
 import { changeGallery } from "../scripts/gallery.mjs";
-import { add, unpack } from "../scripts/list.mjs";
+import { WEIGHT, add, fullness, unpack } from "../scripts/list.mjs";
 import { publish } from "../scripts/publish.mjs";
 import { review } from "../scripts/review.mjs";
 import { verify } from "../scripts/sign.mjs";
@@ -34,7 +35,7 @@ async function world(t, ...issues) {
 test("an accepted proposal is in the gallery, signed", async (t) => {
   const issue = proposal(12);
   const { send, list, paths, remote, keys } = await world(t, issue);
-  assert.deepEqual(await send(issue), { id: "luna-12", version: 1 });
+  assert.deepEqual(await send(issue), { id: "luna-12", version: 1, full: 1 });
 
   assert.deepEqual(paths(), ["gallery.json", "luna-12/1.png"]);
   const { number, characters } = list();
@@ -75,8 +76,8 @@ test("the same person with the same name makes a new version", async (t) => {
   const { send, paths, commits } = await world(t, ...issues);
   await send(issues[0]);
   issues[0].state = "closed";
-  assert.deepEqual(await send(issues[1]), { id: "luna-12", version: 2 });
-  assert.deepEqual(await send(issues[2]), { id: "sol-21", version: 1 });
+  assert.deepEqual(await send(issues[1]), { id: "luna-12", version: 2, full: 1 });
+  assert.deepEqual(await send(issues[2]), { id: "sol-21", version: 1, full: 1 });
   // The first sheet stays for who still has the list that asks for it.
   assert.deepEqual(paths(), ["gallery.json", "luna-12/1.png", "luna-12/2.png", "sol-21/1.png"]);
   assert.deepEqual(commits(), [
@@ -90,7 +91,7 @@ test("the same name of somebody else is another character", async (t) => {
   const issues = [proposal(12, {}, ANA), proposal(20, {}, BLAS)];
   const { send, list, api } = await world(t, ...issues);
   await send(issues[0]);
-  assert.deepEqual(await send(issues[1]), { id: "luna-20", version: 1 });
+  assert.deepEqual(await send(issues[1]), { id: "luna-20", version: 1, full: 1 });
   assert.equal(list().characters.length, 2);
   assert.equal(await api.authorOf(99), null);
 });
@@ -152,6 +153,28 @@ test("a wrong key publishes nothing", async (t) => {
   const change = (last) => ({ list: add(last, "mar-14", entry("Mar")), message: "x" });
   await assert.rejects(changeGallery({ ...place, key }, change), /another key/);
   assert.throws(list);
+});
+
+test("a full gallery takes no more, and stays as it was", async (t) => {
+  const issue = proposal(900);
+  const { send, place, list, paths, commits } = await world(t, issue);
+  // Noise, that can't be compressed: each one takes a tenth of the list, and the new one nothing.
+  const small = png(192, 192, { rows: randomBytes((192 * 4 + 1) * 192) }).toString("base64");
+  await changeGallery(place, (last) => {
+    let next = last;
+    for (let i = 1; fullness(next) < 90; i++) next = add(next, `sol-${i}`, { ...entry(), small });
+    // And the last of the room, with characters as the one that is to come.
+    for (let i = 100; ; i++) {
+      const more = add(next, `luz-${i}`, entry());
+      if (JSON.stringify(JSON.stringify(more)).length + 1000 > WEIGHT) break;
+      next = more;
+    }
+    return { list: next, message: "Fill it" };
+  });
+  const before = list();
+  await assert.rejects(send(issue), /The list is full, so nothing changed/);
+  assert.deepEqual(list(), before);
+  assert.deepEqual([paths(), commits()], [["gallery.json"], ["Fill it"]]);
 });
 
 test("a new key continues the gallery of the old one", async (t) => {

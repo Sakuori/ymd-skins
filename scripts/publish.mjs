@@ -7,7 +7,7 @@ import { isDeepStrictEqual } from "node:util";
 import { changeGallery, ofThisJob } from "./gallery.mjs";
 import { markOf } from "./form.mjs";
 import { GitHub } from "./github.mjs";
-import { add, nameOf } from "./list.mjs";
+import { add, fullness, nameOf } from "./list.mjs";
 import { readFolder, readResult, sumsOf } from "./reviewed.mjs";
 import { hand, main, need, say } from "./run.mjs";
 import { slug } from "./text.mjs";
@@ -54,17 +54,18 @@ export async function publish(number, result, folder, { github, gallery }) {
     const message = `Publish ${id}, version ${version}`;
     return { list: next, files: { [`${id}/${version}.png`]: sheet }, message };
   });
-  return { id, version: list.characters.find((one) => one.id === id).version };
+  const { version } = list.characters.find((one) => one.id === id);
+  return { id, version, full: fullness(list) };
 }
 
 await main(import.meta.url, async (folder) => {
   const { issue } = JSON.parse(readFileSync(need("GITHUB_EVENT_PATH"), "utf8"));
   const github = GitHub.ofThisJob();
-  const { id, version } = await publish(issue.number, need("RESULT"), folder, {
+  const { id, version, full } = await publish(issue.number, need("RESULT"), folder, {
     github,
     gallery: ofThisJob(),
   });
   hand("id", id);
   hand("version", String(version));
-  say(`Published ${id}, version ${version}`);
+  say(`Published ${id}, version ${version}. The list is at ${full} % of what ymd reads`);
 });

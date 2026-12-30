@@ -4,7 +4,8 @@ import { LICENSE, SMALL_SIDE, drawn } from "./character.mjs";
 import { measure } from "./png.mjs";
 import { exactly, like, list as listOf, object, text, whole } from "./shape.mjs";
 
-/** The limits that ymd has too: a list over them is refused by every ymd, so it is never signed. */
+/** The limits that ymd has too: a list over them is refused by every ymd, so it is never signed. The
+ * weight comes first: near 100 characters, since almost all of it are the small drawings. */
 export const MOST = 500;
 export const WEIGHT = 2_000_000;
 /** Bytes of a sheet and of its small one. */
@@ -96,16 +97,22 @@ export function withdraw(list, id) {
 /** Room for the signature and what holds the two. */
 const SIGNED = 1000;
 
+const weigh = (written) => Buffer.byteLength(JSON.stringify(written)) + SIGNED;
+
 /** What is signed. */
 export function writeList(list) {
   const written = JSON.stringify(check(list));
-  if (Buffer.byteLength(JSON.stringify(written)) + SIGNED > WEIGHT) {
+  const weight = weigh(written);
+  if (weight > WEIGHT) {
     throw new Error(
-      "The list would be too big: withdraw something, or raise the limit in ymd first",
+      `The list is full, so nothing changed: with this it would take ${weight} bytes, and ymd reads ${WEIGHT} at most. Withdraw a character or split the list: MAINTAINING.md says how`,
     );
   }
   return written;
 }
+
+/** How full the list is, from 0 to 100. */
+export const fullness = (list) => Math.ceil((weigh(JSON.stringify(list)) / WEIGHT) * 100);
 
 /** The file that ymd downloads: the list and its signature, that can't be of different moments. */
 export const pack = (written, signature) => JSON.stringify({ list: written, signature });
