@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "Búho",
+  "author": "Sakuori",
+  "license": "CC-BY-4.0",
+  "face": {
+    "ink": "#2e1a2c",
+    "white": "#fffaf0",
+    "iris": "#d98a1c",
+    "brow": "#5b3420",
+    "lips": "#6b2a2a",
+    "tongue": "#ee7f7a",
+    "eye": [30, 34]
+  },
+  "points": {
+    "eyes": [
+      [253, 328],
+      [388, 327]
+    ],
+    "mouth": [325, 462],
+    "neck": [896, 172],
+    "shoulderL": [807, 244],
+    "shoulderR": [991, 244],
+    "hipL": [848, 521],
+    "hipR": [949, 521],
+    "elbow": [192, 903],
+    "floor": [1352, 455],
+    "mic": [1081, 925]
+  }
+}

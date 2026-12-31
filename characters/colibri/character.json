@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "Colibrí",
+  "author": "Sakuori",
+  "license": "CC-BY-4.0",
+  "face": {
+    "ink": "#182432",
+    "white": "#fffaf0",
+    "iris": "#a3246a",
+    "brow": "#0e3d33",
+    "lips": "#7a1f3d",
+    "tongue": "#ee7f7a",
+    "eye": [17, 21]
+  },
+  "points": {
+    "eyes": [
+      [281, 341],
+      [367, 340]
+    ],
+    "mouth": [326, 427],
+    "neck": [899, 174],
+    "shoulderL": [804, 214],
+    "shoulderR": [996, 214],
+    "hipL": [840, 514],
+    "hipR": [954, 514],
+    "elbow": [196, 902],
+    "floor": [1352, 455],
+    "mic": [1068, 923]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "Lata",
+  "author": "Sakuori",
+  "license": "CC-BY-4.0",
+  "face": {
+    "ink": "#33201a",
+    "white": "#fffaf0",
+    "iris": "#1f6f5c",
+    "brow": "#7a4a22",
+    "lips": "#6b2a1c",
+    "tongue": "#ee7f7a",
+    "eye": [19, 27]
+  },
+  "points": {
+    "eyes": [
+      [303, 368],
+      [399, 362]
+    ],
+    "mouth": [359, 430],
+    "neck": [898, 192],
+    "shoulderL": [761, 235],
+    "shoulderR": [1033, 235],
+    "hipL": [839, 517],
+    "hipR": [953, 517],
+    "elbow": [199, 902],
+    "floor": [1352, 443],
+    "mic": [1071, 929]
+  }
+}

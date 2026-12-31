@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "Nimbo",
+  "author": "Sakuori",
+  "license": "CC-BY-4.0",
+  "face": {
+    "ink": "#2a2036",
+    "white": "#fffaf0",
+    "iris": "#3f6f9c",
+    "brow": "#4a2c22",
+    "lips": "#7a2a2a",
+    "tongue": "#ee7f7a",
+    "eye": [19, 27]
+  },
+  "points": {
+    "eyes": [
+      [291, 367],
+      [376, 363]
+    ],
+    "mouth": [337, 427],
+    "neck": [898, 192],
+    "shoulderL": [770, 252],
+    "shoulderR": [1024, 252],
+    "hipL": [824, 516],
+    "hipR": [970, 516],
+    "elbow": [195, 892],
+    "floor": [1352, 350],
+    "mic": [1047, 935]
+  }
+}

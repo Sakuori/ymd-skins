@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "Seda",
+  "author": "Sakuori",
+  "license": "CC-BY-4.0",
+  "face": {
+    "ink": "#2b1526",
+    "white": "#fffaf0",
+    "iris": "#1f8a83",
+    "brow": "#3d1f3c",
+    "lips": "#6b1f33",
+    "tongue": "#ee7f7a",
+    "eye": [19, 27]
+  },
+  "points": {
+    "eyes": [
+      [285, 321],
+      [361, 319]
+    ],
+    "mouth": [325, 389],
+    "neck": [896, 148],
+    "shoulderL": [807, 206],
+    "shoulderR": [985, 206],
+    "hipL": [843, 509],
+    "hipR": [950, 509],
+    "elbow": [192, 911],
+    "floor": [1352, 447],
+    "mic": [1049, 922]
+  }
+}

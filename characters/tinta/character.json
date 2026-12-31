@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "Tinta",
+  "author": "Sakuori",
+  "license": "CC-BY-4.0",
+  "face": {
+    "ink": "#1b2350",
+    "white": "#fffaf0",
+    "iris": "#b06a12",
+    "brow": "#232f63",
+    "lips": "#7a2a3a",
+    "tongue": "#ee7f7a",
+    "eye": [19, 27]
+  },
+  "points": {
+    "eyes": [
+      [285, 399],
+      [367, 397]
+    ],
+    "mouth": [328, 475],
+    "neck": [896, 170],
+    "shoulderL": [801, 240],
+    "shoulderR": [993, 240],
+    "hipL": [849, 516],
+    "hipR": [945, 516],
+    "elbow": [199, 901],
+    "floor": [1352, 455],
+    "mic": [1050, 919]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "Torito",
+  "author": "Sakuori",
+  "license": "CC-BY-4.0",
+  "face": {
+    "ink": "#2b1a18",
+    "white": "#fffaf0",
+    "iris": "#0f6f69",
+    "brow": "#0b4f4b",
+    "lips": "#7a2f1a",
+    "tongue": "#ee7f7a",
+    "eye": [20, 26]
+  },
+  "points": {
+    "eyes": [
+      [268, 313],
+      [388, 312]
+    ],
+    "mouth": [324, 470],
+    "neck": [904, 185],
+    "shoulderL": [769, 231],
+    "shoulderR": [1036, 231],
+    "hipL": [834, 514],
+    "hipR": [959, 514],
+    "elbow": [199, 903],
+    "floor": [1352, 452],
+    "mic": [1106, 934]
+  }
+}

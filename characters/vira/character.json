@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "Vira",
+  "author": "Sakuori",
+  "license": "CC-BY-4.0",
+  "face": {
+    "ink": "#2b1526",
+    "white": "#fffaf0",
+    "iris": "#16807f",
+    "brow": "#2e1a2c",
+    "lips": "#6b1f33",
+    "tongue": "#ee7f7a",
+    "eye": [19, 27]
+  },
+  "points": {
+    "eyes": [
+      [310, 422],
+      [388, 420]
+    ],
+    "mouth": [351, 479],
+    "neck": [862, 166],
+    "shoulderL": [803, 230],
+    "shoulderR": [991, 230],
+    "hipL": [846, 513],
+    "hipR": [943, 513],
+    "elbow": [195, 903],
+    "floor": [1352, 467],
+    "mic": [1086, 932]
+  }
+}

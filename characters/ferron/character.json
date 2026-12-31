@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "Ferrón",
+  "author": "Sakuori",
+  "license": "CC-BY-4.0",
+  "face": {
+    "ink": "#fffaf0",
+    "white": "#fffaf0",
+    "iris": "#8fd6f0",
+    "brow": "#ffd36b",
+    "lips": "#ffd9a0",
+    "tongue": "#e8705f",
+    "eye": [22, 30]
+  },
+  "points": {
+    "eyes": [
+      [282, 347],
+      [360, 345]
+    ],
+    "mouth": [323, 408],
+    "neck": [896, 158],
+    "shoulderL": [776, 214],
+    "shoulderR": [1016, 214],
+    "hipL": [840, 506],
+    "hipR": [952, 506],
+    "elbow": [202, 910],
+    "floor": [1352, 445],
+    "mic": [1071, 925]
+  }
+}

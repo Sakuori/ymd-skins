@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "Miel",
+  "author": "Sakuori",
+  "license": "CC-BY-4.0",
+  "face": {
+    "ink": "#2c1712",
+    "white": "#fffaf0",
+    "iris": "#1f6b62",
+    "brow": "#5a2a14",
+    "lips": "#6b2320",
+    "tongue": "#ee7f7a",
+    "eye": [19, 26]
+  },
+  "points": {
+    "eyes": [
+      [259, 302],
+      [371, 301]
+    ],
+    "mouth": [315, 411],
+    "neck": [896, 181],
+    "shoulderL": [797, 227],
+    "shoulderR": [984, 226],
+    "hipL": [846, 514],
+    "hipR": [946, 514],
+    "elbow": [196, 901],
+    "floor": [1352, 454],
+    "mic": [1054, 921]
+  }
+}
