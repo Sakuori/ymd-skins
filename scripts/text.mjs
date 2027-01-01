@@ -1,13 +1,13 @@
 // The words of a stranger: in an address, and in a comment of ours.
 
-/** As it is in an id: small letters, numbers and hyphens. */
-export function slug(name, most) {
+/** As it is in an id: small letters, numbers and hyphens. `without` is for a name that has none. */
+export function slug(name, most, without) {
   const plain = name
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-");
-  return trimmed(trimmed(plain).slice(0, most)) || "character";
+  return trimmed(trimmed(plain).slice(0, most)) || without;
 }
 
 const trimmed = (text) => text.replace(/^-+|-+$/g, "");

@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Fault } from "../scripts/fault.mjs";
-import { LABELS, RULES, isProposal, markOf, readForm } from "../scripts/form.mjs";
-import { ADDRESS, DATA, body, text } from "./support.mjs";
+import * as form from "../scripts/form.mjs";
+import { ADDRESS, DATA, STAGE, STAGE_SHEET, body, text } from "./support.mjs";
 
-const FORM = text("../.github/ISSUE_TEMPLATE/character.yml");
+const { isProposal, kindOf, markOf, readForm } = form;
+const LABELS = form.LABELS.character;
+const RULES = form.RULES.character;
+const formOf = (kind) => text(`../.github/ISSUE_TEMPLATE/${kind}.yml`);
 const why = (fields) => whyOf(body(fields));
 const whyOf = (written) => {
   try {
@@ -16,23 +19,30 @@ const whyOf = (written) => {
   return null;
 };
 
-test("the form asks for what is read from it", () => {
-  const labels = [...FORM.matchAll(/^ {6}label: (.+)$/gm)].map((one) => one[1]);
-  assert.deepEqual(labels, Object.values(LABELS));
-  const rules = [...FORM.matchAll(/^ {8}- label: (.+)$/gm)].map((one) => one[1]);
-  assert.deepEqual(rules, RULES);
+test("each form asks for what is read from it", () => {
+  for (const kind of ["character", "stage"]) {
+    const labels = [...formOf(kind).matchAll(/^ {6}label: (.+)$/gm)].map((one) => one[1]);
+    assert.deepEqual(labels, Object.values(form.LABELS[kind]));
+    const rules = [...formOf(kind).matchAll(/^ {8}- label: (.+)$/gm)].map((one) => one[1]);
+    assert.deepEqual(rules, form.RULES[kind]);
+    assert.match(formOf(kind), new RegExp(`^labels: \\[${kind}\\]$`, "m"));
+  }
 });
 
-test("ymd can fill the form by the ids of its fields", () => {
-  const ids = [...FORM.matchAll(/^ {4}id: (.+)$/gm)].map((one) => one[1]);
-  assert.deepEqual(ids, ["name", "author", "data", "sheet", "rules"]);
-  assert.match(text("../.github/ISSUE_TEMPLATE/report.yml"), /^ {4}id: character$/m);
+test("ymd can fill the forms by the ids of their fields", () => {
+  const ids = (kind) => [...formOf(kind).matchAll(/^ {4}id: (.+)$/gm)].map((one) => one[1]);
+  assert.deepEqual(ids("character"), ["name", "author", "data", "sheet", "rules"]);
+  assert.deepEqual(ids("stage"), ["name", "author", "sheet", "rules"]);
+  // The one of a report is also for a stage: the ymd that are out there fill it by this name.
+  assert.match(formOf("report"), /^ {4}id: character$/m);
 });
 
-test("the workflow knows a proposal by the same heading", () => {
+test("the workflow knows a proposal by the same headings", () => {
   const workflow = text("../.github/workflows/propose.yml");
-  assert(workflow.includes(`contains(github.event.issue.body, '### ${LABELS.sheet}')`));
-  assert(isProposal(body()));
+  for (const { sheet } of Object.values(form.LABELS)) {
+    assert(workflow.includes(`contains(github.event.issue.body, '### ${sheet}')`), sheet);
+  }
+  assert(isProposal(body()) && isProposal(body(STAGE)));
   assert(!isProposal("### Personaje · Character\n\nluna-12"));
   assert(!isProposal(null));
 });
@@ -42,12 +52,20 @@ test("a proposal is read as GitHub writes it", () => {
   assert.deepEqual(
     { ...read, data: JSON.parse(read.data) },
     {
+      kind: "character",
       name: "Luna",
       author: "Ana",
       data: JSON.parse(DATA),
       address: ADDRESS,
     },
   );
+  // A stage has no data to write.
+  assert.deepEqual(readForm(body(STAGE)), {
+    kind: "stage",
+    name: "Arrecife",
+    author: "Ana",
+    address: STAGE_SHEET,
+  });
   assert.deepEqual(readForm(body().replaceAll("\n", "\r\n")).address, ADDRESS);
 });
 
@@ -105,6 +123,32 @@ test("nothing fits in a proposal but its fields", () => {
   assert.equal(whyOf(whole.replace(sheet, "### Sheet")), "form");
   assert.equal(why({ data: `{}\n${sheet}\n![](${ADDRESS})` }), "form");
   assert.equal(whyOf(`${whole}\n![this one](https://evil.example/nice.png)`), "rules");
+});
+
+test("only the headings say of which kind a proposal is, and it is of one", () => {
+  assert.deepEqual([kindOf(body()), kindOf(body(STAGE))], ["character", "stage"]);
+  // What else is written in it says nothing: nor its name, nor a heading in the middle of a line.
+  const other = `### ${form.LABELS.stage.sheet}`;
+  assert.equal(kindOf(body({ name: `Luna ${other}` })), "character");
+  const both = [body(), body(STAGE)];
+  for (const written of [
+    both.join("\n\n"),
+    both.toReversed().join("\n\n"),
+    `${body()}\n\n${other}\n\n${ADDRESS}`,
+    body({ data: `{}\n${other}` }),
+    "### Nombre · Name\n\nLuna",
+    "",
+    null,
+  ]) {
+    assert.equal(whyOf(written), "form");
+    assert.throws(() => kindOf(written), { why: "form" });
+  }
+  // The heading of one with the fields of the other.
+  const sheets = [form.LABELS.character.sheet, form.LABELS.stage.sheet];
+  assert.equal(whyOf(body().replace(...sheets)), "form");
+  assert.equal(whyOf(body(STAGE).replace(...sheets.toReversed())), "form");
+  // And its rules.
+  assert.equal(why({ ...STAGE, rules: RULES.map((rule) => `- [x] ${rule}`).join("\n") }), "rules");
 });
 
 test("all the rules have to be ticked", () => {

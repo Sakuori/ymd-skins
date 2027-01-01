@@ -106,6 +106,8 @@ test("only its author and the keeper have a proposal reviewed", () => {
   assert(reviewed({ id: 1, login: "keeper" }));
   assert(!reviewed(others));
   assert(reviewed(ana, { labels: [], body: "### Hoja · Sheet\n" }));
+  assert(reviewed(ana, { labels: [], body: "### Hoja del escenario · Stage sheet\n" }));
+  assert(reviewed(ana, { labels: [{ name: "stage" }] }));
   assert(!reviewed(ana, { labels: [{ name: "report" }], body: "Hi" }));
   assert(!reviewed(ana, { state: "closed" }));
   // Without the variable nobody else is the keeper.
@@ -144,7 +146,7 @@ test("the page is only made of what was accepted in the review", () => {
   assert(text.includes("if: steps.review.outputs.ok == 'true'"));
   assert.match(JOBS["propose.yml show"], /^ {4}permissions: \{\}$/m);
   // The one that is replaced is the one that is uploaded, whose name is the one of its file.
-  const [, name, path] = JOBS["propose.yml show"].match(/ name: (character\S+)\n +path: (.+)/);
+  const [, name, path] = JOBS["propose.yml show"].match(/ name: (page\S+)\n +path: (.+)/);
   assert(path.endsWith(`/${name}`));
   // In a zip the browser would not open it.
   assert.match(JOBS["propose.yml show"], /^ {10}archive: false$/m);
@@ -167,7 +169,7 @@ test("whoever proposes gets an answer, also when something fails", () => {
   assert(!ended("true", "cancelled", { cancelled: true }));
 });
 
-test("a character is only withdrawn with what is in main", () => {
+test("a drawing is only withdrawn with what is in main", () => {
   const condition = conditionOf("withdraw.yml withdraw");
   assert(holds(condition, { github: { ref: "refs/heads/main" } }));
   for (const ref of ["refs/heads/other", "refs/tags/main", "refs/heads/main2"]) {

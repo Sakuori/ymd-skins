@@ -1,7 +1,9 @@
 // What is answered in a proposal, in Spanish and in English. What somebody wrote only gets here
 // through `quoted`.
+import { writePlace } from "./place.mjs";
 import { quoted } from "./text.mjs";
 
+/** What is said the same of any drawing. */
 const WHY = {
   missing: [
     "La hoja o los datos no se pueden leer. Guarda la hoja otra vez como PNG.",
@@ -36,6 +38,10 @@ const WHY = {
     "Un punto de esta pieza está fuera de su casilla, o en un sitio imposible.",
     "A point of this piece is out of its cell, or in an impossible place.",
   ],
+  gap: [
+    "Esta pieza no llega a un borde de su casilla al que tiene que llegar, o deja ver lo de atrás. Mira en la guía hasta dónde va.",
+    "This piece does not get to a border of its cell where it has to, or lets what is behind be seen. Look in the guide how far it goes.",
+  ],
   form: [
     "Falta alguna parte del formulario, o sobra algo. Copia lo tuyo en una propuesta nueva.",
     "Some part of the form is missing, or there is something else. Copy yours to a new proposal.",
@@ -55,6 +61,22 @@ const WHY = {
   ],
 };
 
+/** And what is another thing in a stage. Its data are only the name and the author. */
+const WHY_STAGE = {
+  missing: [
+    "La hoja no se puede leer. Guárdala otra vez como PNG.",
+    "The sheet can't be read. Save it as PNG again.",
+  ],
+  size: [
+    "La hoja tiene que medir 2560×1600 y pesar 8 MB como mucho. Si ya es así, tiene demasiado ruido o textura para publicarse: quítale un poco.",
+    "The sheet has to measure 2560×1600 and take 8 MB at most. If it already does, it has too much noise or texture to be published: take some out.",
+  ],
+  data: [
+    "El nombre o el autor no se entienden. Escríbelos otra vez.",
+    "The name or the author can't be understood. Write them again.",
+  ],
+};
+
 const PIECE = {
   head: ["Cabeza", "Head"],
   torso: ["Cuerpo", "Body"],
@@ -64,12 +86,28 @@ const PIECE = {
   foreR: ["Antebrazo con el micrófono", "Forearm with the microphone"],
   legL: ["La otra pierna", "The other leg"],
   legR: ["Pierna del lado del micrófono", "Leg on the side of the microphone"],
+  sky: ["Cielo", "Sky"],
+  curtain: ["Telón", "Curtain"],
+  side: ["Lado", "Side"],
+  valance: ["Cenefa", "Valance"],
+  floor: ["Suelo", "Floor"],
+  bloom: ["Lo que florece", "What blooms"],
+  branch: ["Rama", "Branch"],
+  lampA: ["Farol 1", "Lamp 1"],
+  lampB: ["Farol 2", "Lamp 2"],
+  petalA: ["Pétalo 1", "Petal 1"],
+  petalB: ["Pétalo 2", "Petal 2"],
+};
+
+const KIND = {
+  character: { es: "Personaje", en: "Character" },
+  stage: { es: "Escenario", en: "Stage" },
 };
 
 const both = (es, en) => `${es}\n\n_${en}_`;
 
-export function wrong({ why, piece }) {
-  const [es, en] = WHY[why];
+export function wrong({ kind, why, piece }) {
+  const [es, en] = (kind === "stage" && WHY_STAGE[why]) || WHY[why];
   const of = (i) => (piece ? `**${PIECE[piece][i]}.** ` : "");
   return both(
     `${of(0)}${es} Corrígelo editando la propuesta, y se revisa otra vez.`,
@@ -91,20 +129,22 @@ export const stuck = () =>
 
 export const spent = () =>
   both(
-    "Esta propuesta ya dio un personaje, que tiene otro nombre o se retiró. Abre una propuesta nueva para este.",
-    "This proposal already gave a character, that has another name or was withdrawn. Open a new proposal for this one.",
+    "Esta propuesta ya dio un personaje o un escenario, que tiene otro nombre o se retiró. Cada una sirve para uno: abre una propuesta nueva para este.",
+    "This proposal already gave a character or a stage, that has another name or was withdrawn. Each one is for only one: open a new proposal for this one.",
   );
 
 /** Which one it will be, or which one goes away. */
-function placed({ id, version }, repository) {
-  if (version === 1) return `Personaje nuevo · New character: \`${id}\``;
-  const last = `${repository}/blob/gallery/${id}/${version - 1}.png`;
+function placed({ kind, id, version }, repository) {
+  const { es, en } = KIND[kind.name];
+  if (version === 1) return `${es} nuevo · New ${en.toLowerCase()}: \`${id}\``;
+  const last = `${repository}/blob/gallery/${writePlace({ kind, id, version: version - 1 })}.png`;
   return `**Reemplaza a \`${id}\`** con la versión ${version} · Replaces it with version ${version}. [Como está ahora · As it is now](${last})`;
 }
 
 /** The drawing is only behind a link: a picture here would be what was sent, and not what is published. */
 export function good({ name, author }, { repository, run, page, code, place }) {
   const here = `${repository}/actions/runs/${run}`;
+  const { es, en } = KIND[place.kind.name];
   return `${both(
     "**Todo en orden.** Falta que quien cuida la galería mire el dibujo. Si editas la propuesta, se revisa otra vez.",
     "All in order. Now who keeps the gallery has to look at the drawing. If you edit the proposal, it is checked again.",
@@ -112,7 +152,7 @@ export function good({ name, author }, { repository, run, page, code, place }) {
 
 | | |
 | --- | --- |
-| Personaje · Character | ${quoted(name)} |
+| ${es} · ${en} | ${quoted(name)} |
 | Autor · Author | ${quoted(author)} |
 | En la galería · In the gallery | ${placed(place, repository)} |
 | Lo que se publica · What is published | [**Ver la copia limpia · See the clean copy**](${here}/artifacts/${page}) |

@@ -5,42 +5,17 @@ import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Branch } from "../scripts/branch.mjs";
-import { answer } from "../scripts/answer.mjs";
 import { changeGallery, readGallery } from "../scripts/gallery.mjs";
-import { WEIGHT, add, fullness, unpack } from "../scripts/list.mjs";
-import { publish } from "../scripts/publish.mjs";
-import { review } from "../scripts/review.mjs";
+import { KINDS } from "../scripts/kinds.mjs";
+import { unpack } from "../scripts/list.mjs";
 import { verify } from "../scripts/sign.mjs";
 import { signAgain, withdrawFrom } from "../scripts/withdraw.mjs";
-import { ADDRESS, ANA, BLAS, CLEAN, KARAOKE, body, entry } from "./support.mjs";
-import { files, folder, gallery, git, github, keyPair, png, proposal, serve } from "./support.mjs";
+import { ANA, BLAS, CLEAN, body, entry } from "./support.mjs";
+import { folder, git, keyPair, png, proposal, serve } from "./support.mjs";
+import { only, world } from "./world.mjs";
 
-const RUN = "77";
-
-/** A gallery, its GitHub, and how a proposal gets from one to the other. */
-async function world(t, ...issues) {
-  const branch = gallery(t);
-  const keys = keyPair();
-  const { github: api, comments } = await github(t, { issues });
-  const { fetch } = await files(t, { [ADDRESS]: png(2048, 1280) });
-  const place = { ...keys, remote: branch.remote };
-  const look = async (issue) => {
-    const out = join(folder(t), "reviewed");
-    const result = JSON.stringify(await review(issue, out, { command: KARAOKE, fetch }));
-    const readList = () => readGallery(place);
-    const where = { repository: "https://github.com/Sakuori/ymd-skins", run: RUN, page: "5" };
-    const accepted = await answer(issue, result, { ...where, github: api, readList });
-    return { result, out, accepted, said: comments.at(-1).body };
-  };
-  const accept = (issue, { result, out, accepted }, run = RUN) =>
-    publish(issue.number, result, out, { run, accepted, github: api, gallery: place });
-  const send = async (issue) => {
-    const done = await accept(issue, await look(issue));
-    issue.state = "closed";
-    return done;
-  };
-  return { ...branch, keys, api, place, look, accept, send };
-}
+const { add, fullness } = KINDS.character.list;
+const WEIGHT = 2_000_000;
 
 test("an accepted proposal is in the gallery, signed", async (t) => {
   const issue = proposal(12);
@@ -79,7 +54,7 @@ test("only the files that were reviewed are published", async (t) => {
   await assert.rejects(accept(issue, seen), /not the ones that were reviewed/);
   writeFileSync(join(out, "sheet.png"), "x");
   await assert.rejects(accept(issue, seen), /Not a PNG/);
-  const refused = '{"ok":false,"why":"data"}';
+  const refused = '{"ok":false,"kind":"character","why":"data"}';
   await assert.rejects(accept(issue, { ...seen, result: refused }), /not accepted/);
   assert.throws(list);
 });
@@ -162,7 +137,7 @@ test("a withdrawn character is not offered, and can't come back with its proposa
   issues[0].state = "open";
   const again = await look(issues[0]);
   assert.equal(again.accepted, null);
-  assert.match(again.said, /already gave a character/);
+  assert.match(again.said, /already gave a character or a stage/);
   await assert.rejects(withdrawFrom(place, "luna-12"), /There is no/);
   for (const id of ["../x-1", "sol", "-1"]) {
     await assert.rejects(withdrawFrom(place, id), /not an id/);
@@ -178,7 +153,7 @@ test("two that are accepted at once are both published", async (t) => {
     // While this one is being prepared, the other one gets there.
     if (first) await send(issues[1]);
     first = false;
-    return { list: add(last, "mar-14", entry("Mar")), message: "Publish mar-14" };
+    return only(add(last.character, "mar-14", entry("Mar")), { message: "Publish mar-14" });
   });
   const { number, characters } = list();
   assert.deepEqual([number, characters.map((one) => one.id)], [3, ["luna-12", "sol-13", "mar-14"]]);
@@ -203,7 +178,7 @@ test("a gallery that nobody signed is not continued", async (t) => {
 test("a wrong key publishes nothing", async (t) => {
   const { place, list } = await world(t);
   const { key } = keyPair();
-  const change = (last) => ({ list: add(last, "mar-14", entry("Mar")), message: "x" });
+  const change = (last) => only(add(last.character, "mar-14", entry("Mar")), { message: "x" });
   await assert.rejects(changeGallery({ ...place, key }, change), /another key/);
   assert.throws(list);
 });
@@ -214,7 +189,7 @@ test("a full gallery takes no more, and stays as it was", async (t) => {
   // Noise, that can't be compressed: each one takes a tenth of the list, and the new one nothing.
   const small = png(192, 192, { rows: randomBytes((192 * 4 + 1) * 192) }).toString("base64");
   await changeGallery(place, (last) => {
-    let next = last;
+    let next = last.character;
     for (let i = 1; fullness(next) < 90; i++) next = add(next, `sol-${i}`, { ...entry(), small });
     // And the last of the room, with characters as the one that is to come.
     for (let i = 100; ; i++) {
@@ -222,7 +197,7 @@ test("a full gallery takes no more, and stays as it was", async (t) => {
       if (JSON.stringify(JSON.stringify(more)).length + 1000 > WEIGHT) break;
       next = more;
     }
-    return { list: next, message: "Fill it" };
+    return only(next, { message: "Fill it" });
   });
   const before = list();
   await assert.rejects(send(issue), /The list is full, so nothing changed/);
@@ -239,8 +214,12 @@ test("a new key continues the gallery of the old one", async (t) => {
   assert.throws(() => readGallery({ ...place, publicKey: null }), /no gallery\.pub/);
   await signAgain({ ...place, ...fresh, oldKey: keys.publicKey });
   assert.deepEqual([list().number, list().characters.length], [2, 1]);
-  const file = unpack(git(remote, "show", "gallery:gallery.json"));
-  verify(file.list, file.signature, fresh.publicKey);
+  // The other list too: one with the old key would stop everything once that key is gone.
+  assert.deepEqual([list("stages.json").number, list("stages.json").stages], [1, []]);
+  for (const name of ["gallery.json", "stages.json"]) {
+    const file = unpack(git(remote, "show", `gallery:${name}`));
+    verify(file.list, file.signature, fresh.publicKey);
+  }
   // And from then on the old one is not needed, nor in the way.
   await signAgain({ ...place, ...fresh, oldKey: keys.publicKey });
   assert.equal(list().number, 3);

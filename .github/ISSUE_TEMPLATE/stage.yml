@@ -1,0 +1,52 @@
+name: Escenario · Stage
+description: Propón un escenario para la galería · Propose a stage for the gallery
+title: "Escenario: "
+labels: [stage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Es más fácil desde ymd: **Enviar a la galería** abre esto con el nombre y el autor puestos, y solo falta arrastrar la hoja.
+        _It is easier from ymd: **Send to the gallery** opens this with the name and the author in place, and only the sheet is left to drag._
+
+  - type: input
+    id: name
+    attributes:
+      label: Nombre · Name
+      description: El del escenario · The one of the stage
+    validations:
+      required: true
+
+  - type: input
+    id: author
+    attributes:
+      label: Autor · Author
+      description: Así se te nombra en ymd · This is how ymd names you
+    validations:
+      required: true
+
+  - type: upload
+    id: sheet
+    attributes:
+      label: Hoja del escenario · Stage sheet
+      description: |
+        Arrastra aquí tu `sheet.png`, de 2560×1600. Será público con lo que tu editor guarde dentro, como tu nombre.
+        _Drag your `sheet.png` here, of 2560×1600. It will be public with what your editor keeps inside, like your name._
+    validations:
+      required: true
+      accept: ".png"
+
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Reglas · Rules
+      description: "[Enteras aquí · All of them here](https://github.com/Sakuori/ymd-skins/blob/main/RULES.md)"
+      options:
+        - label: El dibujo es mío. · The drawing is my own.
+          required: true
+        - label: No es el escenario de un juego, serie o película, ni tiene marcas o personas reales. · It is not the stage of a game, a series or a film, and it has no brands or real people.
+          required: true
+        - label: No tiene nada ofensivo. · There is nothing offensive in it.
+          required: true
+        - label: Lo comparto con la licencia CC BY 4.0, que pide nombrar al autor. · I share it under CC BY 4.0, which asks to name the author.
+          required: true

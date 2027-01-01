@@ -1,10 +1,11 @@
-// The page where who keeps the gallery looks at a character: exactly what would be published, over the
-// dark stage of ymd and over a light ground, since what is not seen on one is seen on the other. It is
-// one file that brings nothing from outside and runs nothing.
+// The page where who keeps the gallery looks at a character or a stage: exactly what would be published,
+// over the dark ground of ymd and over a light one, since what is not seen on one is seen on the other.
+// It is one file that brings nothing from outside and runs nothing.
 import { inert, quoted } from "./text.mjs";
+import { LIGHT, NIGHT, scenesOf, seamsOf } from "./theater.mjs";
 
-/** The stage of ymd, `--sing-ground` in its tokens.css, and a page. */
-const GROUNDS = ["#1c1138", "#ffffff"];
+/** The one of ymd, and a page. */
+const GROUNDS = [NIGHT, "#ffffff"];
 
 const turned = ({ x, y }, by) => {
   const [sin, cos] = [Math.sin((by * Math.PI) / 180), Math.cos((by * Math.PI) / 180)];
@@ -71,26 +72,40 @@ function whole({ pieces, face, ...body }, image, tall) {
 
 const base64 = (bytes) => `data:image/png;base64,${bytes.toString("base64")}`;
 
-/** `sheet` and `small` are the two drawings, each one with its size. */
-export function pageOf({ number, code, sheet, small, character }) {
-  const { author, license, data } = character;
-  const [one, two] = [sheet, small].map(({ w, h }, i) => ({
-    w,
-    h,
-    use: `<use href="#${i ? "small" : "sheet"}"/>`,
-  }));
-  const pictures = [
-    ["Montado", whole(data, one.use, 700)],
-    ["La hoja que se publica", `<svg width="${one.w}" height="${one.h}">${one.use}</svg>`],
-    [
-      "El dibujo pequeño, el de la lista",
-      `<svg width="${two.w}" height="${two.h}">${two.use}</svg>`,
+/** A picture under its title, over each ground. */
+const figure = ([title, picture], grounds = GROUNDS) => {
+  const each = grounds.map((ground) => `<div style="background:${ground}">${picture}</div>`);
+  return `<h2>${title}</h2>\n<section>${each.join("")}</section>`;
+};
+
+/** Each kind put together as ymd shows it, and what its small drawing is for. */
+const SHOWN = {
+  character: {
+    mounted: (data) => [figure(["Montado", whole(data, `<use href="#sheet"/>`, 700)])],
+    small: "El dibujo pequeño, el de la lista",
+    defs: "",
+  },
+  stage: {
+    // A scene has no ground to be seen over: the sky fills it.
+    mounted: (data) => [
+      ...scenesOf(data).map((one) => figure(one, [NIGHT])),
+      figure(seamsOf(data)),
     ],
+    small: "El dibujo pequeño, el de la ventana de escenarios",
+    defs: `${LIGHT}\n`,
+  },
+};
+
+/** `sheet` and `small` are the two pictures, each one with its size. */
+export function pageOf({ number, code, kind, sheet, small, drawing }) {
+  const { author, license, data } = drawing;
+  const shown = SHOWN[kind];
+  const flat = ({ w, h }, id) => `<svg width="${w}" height="${h}"><use href="#${id}"/></svg>`;
+  const figures = [
+    ...shown.mounted(data),
+    figure(["La hoja que se publica", flat(sheet, "sheet")]),
+    figure([shown.small, flat(small, "small")]),
   ];
-  const figures = pictures.map(([title, picture]) => {
-    const both = GROUNDS.map((ground) => `<div style="background:${ground}">${picture}</div>`);
-    return `<h2>${title}</h2>\n<section>${both.join("")}</section>`;
-  });
   // What is not a plain letter goes as its number, so that nothing in it can look like something else.
   const written = JSON.stringify({ author, license, ...data }, null, 2).replace(
     /[^\n -~]/g,
@@ -114,9 +129,9 @@ b code { font-size: 1.5rem; }
 </head>
 <body>
 <svg width="0" height="0"><defs>
-<image id="sheet" width="${one.w}" height="${one.h}" href="${base64(sheet.bytes)}"/>
-<image id="small" width="${two.w}" height="${two.h}" href="${base64(small.bytes)}"/>
-</defs></svg>
+<image id="sheet" width="${sheet.w}" height="${sheet.h}" href="${base64(sheet.bytes)}"/>
+<image id="small" width="${small.w}" height="${small.h}" href="${base64(small.bytes)}"/>
+${shown.defs}</defs></svg>
 <h1>Propuesta ${number}</h1>
 <p>Código: <b><code>${code}</code></b>. Tiene que ser el mismo en la respuesta y en la tarea que aceptas.</p>
 <p>Nombre: <bdi>${quoted(data.name)}</bdi><br>Autor: <bdi>${quoted(author)}</bdi></p>

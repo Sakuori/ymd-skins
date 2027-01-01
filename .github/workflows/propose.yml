@@ -1,6 +1,8 @@
-# A proposal, from its form to the gallery. Whoever sends it writes all of its text, so no job takes it
-# as anything but data: it is never put inside a command, and the job that opens the drawing has no
-# permissions. The signing key only exists in the environment `gallery`, that waits for a person.
+# A proposal of a character or of a stage, from its form to the gallery. The steps are the same for the
+# two: `review` says which one it is, by the headings of its form. Whoever sends it writes all of its
+# text, so no job takes it as anything but data: it is never put inside a command, and the job that opens
+# the drawing has no permissions. The signing key only exists in the environment `gallery`, that waits
+# for a person.
 name: Propose
 
 run-name: "Proposal #${{ github.event.issue.number }}"
@@ -27,7 +29,9 @@ jobs:
     if: >-
       github.event.issue.state == 'open' &&
       (contains(github.event.issue.labels.*.name, 'character') ||
-      contains(github.event.issue.body, '### Hoja · Sheet')) &&
+      contains(github.event.issue.labels.*.name, 'stage') ||
+      contains(github.event.issue.body, '### Hoja · Sheet') ||
+      contains(github.event.issue.body, '### Hoja del escenario · Stage sheet')) &&
       (github.event.sender.id == github.event.issue.user.id ||
       github.event.sender.login == vars.KEEPER)
     runs-on: ubuntu-26.04
@@ -83,15 +87,15 @@ jobs:
       - name: Show
         env:
           RESULT: ${{ needs.review.outputs.result }}
-        run: node scripts/show.mjs "$RUNNER_TEMP/reviewed" "$RUNNER_TEMP/character.html"
+        run: node scripts/show.mjs "$RUNNER_TEMP/reviewed" "$RUNNER_TEMP/page.html"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: page
         with:
           # Without a zip, the browser opens it. Its name is the one of the file: here it is for
           # `overwrite`, that looks for this one.
           archive: false
-          name: character.html
-          path: ${{ runner.temp }}/character.html
+          name: page.html
+          path: ${{ runner.temp }}/page.html
           if-no-files-found: error
           overwrite: true
           retention-days: 30
