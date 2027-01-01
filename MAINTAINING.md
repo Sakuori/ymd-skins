@@ -1,6 +1,8 @@
 # Cuidar la galería
 
-Para quien cuida `ymd-skins`: cómo se pone en marcha, cómo se acepta y se retira un personaje, y qué hacer con la clave.
+Para quien cuida `ymd-skins`: cómo se pone en marcha, cómo se acepta y se retira un personaje o un escenario, y qué hacer con la clave.
+
+Los dos siguen el mismo camino. Cada uno tiene su formulario y su lista firmada: `gallery.json` para los personajes y `stages.json` para los escenarios.
 
 ## Ponerla en marcha
 
@@ -8,10 +10,10 @@ Se hace una vez, en este orden.
 
 ### 1. El programa que revisa
 
-La primera versión de [`ymd-karaoke`](https://github.com/Sakuori/ymd-karaoke) que tenga la orden `character` tiene que estar publicada. En [`scripts/tools.json`](scripts/tools.json), pon en `url` la dirección de su paquete de Linux y en `sha256` su suma, la que dice el `SHA256SUMS` de esa versión. Compruébala tú también:
+La versión de [`ymd-karaoke`](https://github.com/Sakuori/ymd-karaoke) que se use tiene que estar publicada, y tener las órdenes `character` y `stage`. La segunda está desde la 0.4.0: con una anterior, las propuestas de escenarios no se pueden revisar, y **Check** se salta sus pruebas y lo dice. En [`scripts/tools.json`](scripts/tools.json), pon en `url` la dirección de su paquete de Linux y en `sha256` su suma, la que dice el `SHA256SUMS` de esa versión. Compruébala tú también:
 
 ```sh
-gh release download v0.3.0 -R Sakuori/ymd-karaoke -p '*linux*'
+gh release download v0.4.0 -R Sakuori/ymd-karaoke -p '*linux*'
 sha256sum ymd-karaoke-x86_64-unknown-linux-gnu.tar.gz
 ```
 
@@ -23,11 +25,12 @@ Crea `Sakuori/ymd-skins`, público, y sube `main`. Luego:
 
 - **Settings → Actions → General**: permite solo las acciones de GitHub y exige que vayan fijadas por su commit. En **Workflow permissions**, solo lectura.
 - **Settings → Secrets and variables → Actions → Variables**: `KEEPER`, con tu usuario de GitHub. Con ella, lo que tú edites en la propuesta de otra persona también se revisa.
-- Las dos etiquetas de los formularios. Si faltan, GitHub no las pone:
+- Las tres etiquetas de los formularios. Si faltan, GitHub no las pone:
 
 ```sh
-gh label create character -R Sakuori/ymd-skins -d "Una propuesta"
-gh label create report -R Sakuori/ymd-skins -d "Algo va mal con un personaje"
+gh label create character -R Sakuori/ymd-skins -d "Una propuesta de personaje"
+gh label create stage -R Sakuori/ymd-skins -d "Una propuesta de escenario"
+gh label create report -R Sakuori/ymd-skins -d "Algo va mal con uno de la galería"
 ```
 
 ### 3. La clave
@@ -79,9 +82,9 @@ Es **Xolo**. Abre el formulario como cualquiera, con los datos y la hoja de [`ch
 ## Aceptar
 
 1. Llega una propuesta, y en unos minutos tiene una respuesta. Si no está en orden, no hay nada que hacer: su autor la edita y se revisa otra vez.
-2. Si está en orden, abre **Ver la copia limpia** en la respuesta. Es una página con lo que se publicaría: el personaje montado, su hoja y su dibujo pequeño, sobre el fondo oscuro de ymd y sobre uno claro, y sus datos.
+2. Si está en orden, abre **Ver la copia limpia** en la respuesta. Es una página con lo que se publicaría: el personaje montado, su hoja y su dibujo pequeño, sobre el fondo oscuro de ymd y sobre uno claro, y sus datos. De un escenario enseña [otras cosas](#qué-mirar-en-un-escenario).
 3. **Decide con esa página, no con la imagen de la propuesta.** Esa es el archivo que se envió: puede verse distinta, o esconder algo blanco sobre el fondo blanco de GitHub.
-4. Mira en la respuesta si es un personaje nuevo o **reemplaza** a otro, y a cuál.
+4. Mira en la respuesta si es nuevo o **reemplaza** a otro, y a cuál.
 5. Pulsa el **código** de la respuesta. Lleva a la ejecución que espera, donde la tarea se llama **Publish** y el código.
 6. Compara los tres: el de la página, el de la respuesta y el de la tarea. Si son iguales, pulsa **Review deployments → gallery → Approve and deploy**. Si alguno es distinto, la editaron mientras mirabas: vuelve a la propuesta y empieza otra vez.
 
@@ -93,7 +96,17 @@ Lo que decides tú es lo que la máquina no puede ver: si el dibujo es de otra p
 
 **Si la editan mientras espera**, esa aprobación ya no vale y sale otra, con otro código. Una que espera 30 días caduca: se edita la propuesta para que se revise de nuevo.
 
-**Si la misma persona usa el mismo nombre**, es una versión nueva de su personaje, con el mismo id. Da igual que cambie las mayúsculas o los espacios. Se sabe por quién abrió la propuesta de la primera, así que no borres propuestas publicadas. Con otro nombre, u otra persona, es otro personaje, aunque sus ids se parezcan. Cada propuesta da un solo personaje: para otro hace falta otra.
+**Si la misma persona usa el mismo nombre**, es una versión nueva de su personaje, con el mismo id. Da igual que cambie las mayúsculas o los espacios. Se sabe por quién abrió la propuesta de la primera, así que no borres propuestas publicadas. Con otro nombre, u otra persona, es otro personaje, aunque sus ids se parezcan. Cada propuesta da un solo personaje o un solo escenario: para otro hace falta otra, aunque la primera se edite y pase al otro formulario. Un personaje y un escenario con el mismo nombre no se reemplazan.
+
+### Qué mirar en un escenario
+
+La página lo enseña montado como en ymd: a oscuras, encendido, en flor y con el telón cerrado. Mira en ella:
+
+- **Las uniones.** La cenefa y el suelo salen tres veces seguidas. Si se ve dónde termina una y empieza la otra, pide que lo arregle: ningún programa lo comprueba.
+- **El centro.** El lado derecho es el izquierdo en espejo. Busca letras, que saldrían al revés, y mitades que no se juntan en el telón o en lo que florece.
+- **Las piezas enteras.** Los faroles cuelgan de arriba, la rama entra por la izquierda y nada flota ni sale cortado.
+- **Lo que es.** Además de la [regla 2](RULES.md#reglas) de siempre: lugares de un juego, una serie o una película, edificios y símbolos de una marca, un país o una religión, y nada sagrado como adorno.
+- **Quien canta.** Si el fondo es tan claro o tiene tanto detalle que el personaje se pierde delante, dilo.
 
 ### Cuándo se ve en ymd
 
@@ -101,42 +114,44 @@ GitHub guarda la lista 5 minutos (`max-age=300`), así que ese tiempo puede segu
 
 ## Retirar
 
-En **Actions → Withdraw → Run workflow**, escribe el id, como `luna-12`, y acéptalo. Desaparece de la lista y su hoja se borra de la rama. Ese id no vuelve: si se arregla, hace falta otra propuesta.
+En **Actions → Withdraw → Run workflow**, escribe el id, como `luna-12`, y acéptalo. Es igual para un personaje y para un escenario: el id se busca en las dos listas. Desaparece de la suya y sus dibujos se borran de la rama. Ese id no vuelve: si se arregla, hace falta otra propuesta.
 
 - ymd deja de ofrecerlo la próxima vez que lee la lista, que [puede tardar 5 minutos](#cuándo-se-ve-en-ymd). Quien ya lo tiene lo conserva.
-- La hoja sigue en la historia de `gallery`. Si tiene que desaparecer del todo, por ejemplo por una reclamación legal, hay que quitar un momento la regla de esa rama, reescribirla sin ese archivo y pedir a GitHub que limpie lo que guarda. La propuesta también enseña el dibujo: bórralo de ahí.
+- La hoja sigue en la historia de `gallery`. Si tiene que desaparecer del todo, por ejemplo por una reclamación legal, hay que quitar un momento la regla de esa rama, reescribirla sin esos archivos y pedir a GitHub que limpie lo que guarda. La propuesta también enseña el dibujo: bórralo de ahí.
 
-Los reportes llegan como issues con la etiqueta `report`. Contéstalos, y retira el personaje si hace falta.
+Los reportes llegan como issues con la etiqueta `report`. Contéstalos, y retira lo que haga falta.
 
 ## Lo que mira la máquina, y lo que no
 
 | Mira                                                                      | No puede saber                             |
 | ------------------------------------------------------------------------- | ------------------------------------------ |
-| Que la propuesta solo tiene los campos del formulario                     | Si el dibujo es de quien lo envía          |
+| Que la propuesta solo tiene los campos de uno de los dos formularios      | Si el dibujo es de quien lo envía          |
 | Que hay una sola imagen, y está en GitHub                                 | Si es un personaje conocido o alguien real |
 | Que la hoja es un PNG normal, y cada pieza está en su casilla             | Si ofende                                  |
 | Que los datos no traen nada que no se conoce                              | Si queda bien                              |
 | Que lo que se publica es la copia que se revisó, y la propuesta no cambió | Si el nombre o el autor engañan a alguien  |
 
-Cada persona tiene una propuesta abierta a la vez: la primera es la que cuenta.
+Cada persona tiene una propuesta abierta a la vez, sea de un personaje o de un escenario: la primera es la que cuenta.
 
 ### Cuántos caben
 
-ymd lee una lista de 2 MB como mucho. Casi todo lo ocupa el dibujo pequeño de cada personaje, así que **se llena cerca de los 100**, mucho antes del máximo de 500. Al publicar, el final del registro dice por cuánto va: «The list is at 45 % of what ymd reads».
+**Personajes.** ymd lee una lista de 2 MB como mucho. Casi todo lo ocupa el dibujo pequeño de cada personaje, así que **se llena cerca de los 100**, mucho antes del máximo de 500. Al publicar, el final del registro dice por cuánto va: «The list is at 45 % of what ymd reads».
 
 Si el siguiente no cabe, no se publica y la galería se queda como estaba. La tarea lo dice: «The list is full, so nothing changed». Retirar uno hace sitio para otro.
 
-**Al pasar del 80 % hay que partir la lista**, y eso empieza en ymd: una versión que lea los dibujos pequeños aparte, o varias listas, todas firmadas. Los scripts se cambian cuando esa versión ya esté publicada, porque las anteriores solo entienden una lista entera. Subir el límite de 2 MB también necesita una versión nueva de ymd.
+**Escenarios.** Sus dibujos pequeños van aparte, así que en su lista, de 1 MB, caben los 500 que puede haber. El porcentaje que dice el registro es el de esos 500.
+
+**Al pasar del 80 % hay que partir la lista** de los personajes, y eso empieza en ymd: una versión que lea los dibujos pequeños aparte, o varias listas, todas firmadas. Los scripts se cambian cuando esa versión ya esté publicada, porque las anteriores solo entienden una lista entera. Subir el límite de 2 MB también necesita una versión nueva de ymd.
 
 ## Cambiar la clave
 
-Cada ymd lleva una sola clave pública. Las versiones que tengan la antigua dejan de abrir la galería cuando la lista se firma con la nueva: avisan de que no se pudo comprobar, y los personajes descargados siguen ahí. Por eso solo se cambia si hace falta.
+Cada ymd lleva una sola clave pública. Las versiones que tengan la antigua dejan de abrir la galería cuando las listas se firman con la nueva: avisan de que no se pudo comprobar, y los personajes descargados siguen ahí. Por eso solo se cambia si hace falta.
 
 1. Haz otra, como en [el paso 3](#3-la-clave).
 2. En este repositorio, cambia el nombre de `gallery.pub` a `gallery.old.pub` y pon la nueva como `gallery.pub`.
 3. Cambia los dos secretos del entorno.
 4. Pon la nueva en `GALLERY_KEY` de ymd, y publica esa versión.
-5. En **Actions → Withdraw**, ejecuta sin escribir un id: firma la misma lista con la nueva.
+5. En **Actions → Withdraw**, ejecuta sin escribir un id: firma las dos listas con la nueva, a la vez. Si todavía no hay escenarios, deja su lista vacía y firmada.
 6. Borra `gallery.old.pub`.
 
 **Si alguien pudo ver la clave**, borra ya los dos secretos del entorno y haz lo mismo sin esperar. Para engañar a alguien, además de la clave tendría que poder escribir en este repositorio: revisa también tu cuenta y los últimos commits de `gallery`.
@@ -157,3 +172,10 @@ La documentación de GitHub no dice esto, o aquí no se pudo ver. Pruébalo con 
 - [ ] Que la regla de `gallery` deja crear la rama y escribir en ella, y no deja reescribirla.
 - [ ] Que dos propuestas pueden esperar a la vez, y se publican las dos.
 - [ ] Que ymd abre la galería, descarga a Xolo y deja de ofrecerlo al retirarlo.
+
+Con el primer escenario:
+
+- [ ] Que ymd rellena el nombre y el autor de **Escenario · Stage**, y que GitHub deja arrastrar una hoja de 5 a 8 MB.
+- [ ] Que la página enseña las cuatro escenas, y la luz de los faroles se suma al fondo.
+- [ ] Que `stages.json` y los dos dibujos salen en la rama, y `gallery.json` no cambia.
+- [ ] Que ymd lo descarga y deja de ofrecerlo al retirarlo.
