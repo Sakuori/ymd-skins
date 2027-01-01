@@ -1,0 +1,4 @@
+# The newest machines of GitHub, that actionlint 1.7.12 doesn't know yet.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04

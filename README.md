@@ -73,7 +73,7 @@ If your character is not built like the mannequin, say where things are in `poin
 3. Who keeps the gallery looks at that clean copy, and accepts it or says why not.
 4. That same copy is published, in a signed list that ymd checks before it shows it.
 
-Everything is in [`.github/workflows`](.github/workflows) and [`scripts`](scripts), with no dependencies. `node --test` runs the tests, with Node 24 or later. [MAINTAINING.md](MAINTAINING.md) (in Spanish) is for who keeps the gallery.
+Everything is in [`.github/workflows`](.github/workflows) and [`scripts`](scripts), with no dependencies. `node --test` runs the tests, with Node 26 or later. [MAINTAINING.md](MAINTAINING.md) (in Spanish) is for who keeps the gallery.
 
 ## Report one
 
