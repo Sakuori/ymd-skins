@@ -1,7 +1,7 @@
 {
   "ymd-karaoke": {
-    "url": "https://github.com/Sakuori/ymd-karaoke/releases/download/v0.2.0/ymd-karaoke-x86_64-unknown-linux-gnu.tar.gz",
-    "sha256": "0c87ff7204f52ccd62d1f6ff5dfa51540d45a6c1f53fe9d8e619666fff677a1d",
+    "url": "https://github.com/Sakuori/ymd-karaoke/releases/download/v0.3.0/ymd-karaoke-x86_64-unknown-linux-gnu.tar.gz",
+    "sha256": "3726565b193ae4795e746ad71de39e7f3a4bfa0225afe44a23eb66eddac04ec5",
     "file": "./ymd-karaoke"
   },
   "minisign": {

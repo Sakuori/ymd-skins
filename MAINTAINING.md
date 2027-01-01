@@ -11,7 +11,7 @@ Se hace una vez, en este orden.
 La primera versión de [`ymd-karaoke`](https://github.com/Sakuori/ymd-karaoke) que tenga la orden `character` tiene que estar publicada. En [`scripts/tools.json`](scripts/tools.json), pon en `url` la dirección de su paquete de Linux y en `sha256` su suma, la que dice el `SHA256SUMS` de esa versión. Compruébala tú también:
 
 ```sh
-gh release download v0.2.0 -R Sakuori/ymd-karaoke -p '*linux*'
+gh release download v0.3.0 -R Sakuori/ymd-karaoke -p '*linux*'
 sha256sum ymd-karaoke-x86_64-unknown-linux-gnu.tar.gz
 ```
 

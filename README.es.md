@@ -73,7 +73,7 @@ Si tu personaje no tiene la forma del muñeco, di dónde está cada cosa en `poi
 3. Quien cuida la galería mira esa copia limpia, y la acepta o dice por qué no.
 4. Se publica esa misma copia limpia, en una lista firmada que ymd comprueba antes de enseñarla.
 
-Todo está en [`.github/workflows`](.github/workflows) y [`scripts`](scripts), sin dependencias. `node --test` pasa las pruebas, con Node 24 o más nuevo. [MAINTAINING.md](MAINTAINING.md) es para quien cuida la galería.
+Todo está en [`.github/workflows`](.github/workflows) y [`scripts`](scripts), sin dependencias. `node --test` pasa las pruebas, con Node 26 o más nuevo. [MAINTAINING.md](MAINTAINING.md) es para quien cuida la galería.
 
 ## Reportar uno
 
