@@ -3,12 +3,18 @@
 import { Fault, PIECES } from "./fault.mjs";
 import { exactly, like, list, number, object, text, whole } from "./shape.mjs";
 
+/** The one of every drawing. */
 export const LICENSE = "CC-BY-4.0";
 /** Bytes of what somebody writes. */
 const WRITTEN = 8 * 1024;
-/** The side of a sheet once it is clean, and of the small one, that is half of it. */
-export const SHEET_SIDE = 1024;
-export const SMALL_SIDE = 512;
+/** Bytes of each file, as it is sent and once it is clean, and the side of each picture: the small one
+ * is half of the sheet. */
+export const LIMITS = {
+  sent: 4 * 1024 * 1024,
+  sheet: { bytes: 1_000_000, side: 1024 },
+  small: { bytes: 300_000, side: 512 },
+  data: 64 * 1024,
+};
 
 const COLORS = ["ink", "white", "iris", "brow", "lips", "tongue"];
 const JOINTS = ["neck", "shoulderL", "shoulderR", "hipL", "hipR"];
@@ -30,11 +36,11 @@ function onlyKnown(value, known) {
 }
 
 /** What somebody wrote. The name and the author are the ones of their fields in the form. */
-export function readWritten(json, name, author) {
-  if (Buffer.byteLength(json) > WRITTEN) throw new Fault("data");
+export function readWritten({ name, author, data }) {
+  if (Buffer.byteLength(data) > WRITTEN) throw new Fault("data");
   let written;
   try {
-    written = JSON.parse(json);
+    written = JSON.parse(data);
   } catch {
     throw new Fault("data");
   }
@@ -50,14 +56,15 @@ const length = number(2, TALL);
 const near = (far) => object({ x: number(-far, far), y: number(-far, far) });
 const point = near(TALL);
 const color = like(/^#[0-9a-f]{6}$/i, "a color");
+const { side } = LIMITS.sheet;
 const piece = object(
   {
-    x: whole(0, SHEET_SIDE),
-    y: whole(0, SHEET_SIDE),
-    w: whole(1, SHEET_SIDE),
-    h: whole(1, SHEET_SIDE),
+    x: whole(0, side),
+    y: whole(0, side),
+    w: whole(1, side),
+    h: whole(1, side),
     scale,
-    pivot: near(SHEET_SIDE),
+    pivot: near(side),
     flip: exactly(true),
   },
   ["flip"],
@@ -66,7 +73,7 @@ const piece = object(
 const FIELDS = {
   name: text,
   tall: exactly(TALL),
-  pieces: object(names(PIECES, piece)),
+  pieces: object(names(PIECES.character, piece)),
   joints: object(names(JOINTS, point)),
   arm: length,
   leg: length,

@@ -29,8 +29,15 @@ export const number = (least, most) => (value, at) =>
 export const whole = (least, most) => (value, at) =>
   Number.isSafeInteger(value) ? number(least, most)(value, at) : no(at, "is not a whole number");
 
+/** Also whole, since half of any other has no end. */
+export const even = (least, most) => (value, at) =>
+  value % 2 === 0 ? number(least, most)(value, at) : no(at, "is not an even number");
+
 export const like = (pattern, what) => (value, at) =>
   typeof value === "string" && pattern.test(value) ? value : no(at, `is not ${what}`);
+
+/** The SHA-256 of a file. */
+export const sum = like(/^[0-9a-f]{64}$/, "a sum");
 
 export const list =
   (of, least, most, what = "a list of the right length") =>

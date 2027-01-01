@@ -1,4 +1,4 @@
-# Takes a character out of the gallery, by hand. It also waits for the approval of `gallery`.
+# Takes a character or a stage out of the gallery, by hand. It also waits for the approval of `gallery`.
 name: Withdraw
 
 run-name: Withdraw ${{ inputs.id || 'nothing, and sign again' }}
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       id:
-        description: The id of the character, like luna-12. Without one, the list is only signed again
+        description: The id of the character or the stage, like luna-12. Without one, both lists are only signed again
         required: false
         type: string
 

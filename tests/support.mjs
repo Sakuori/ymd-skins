@@ -8,9 +8,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { crc32, deflateSync, inflateSync } from "node:zlib";
-import { LABELS, RULES } from "../scripts/form.mjs";
 import { sha256 } from "../scripts/download.mjs";
+import { PIECES } from "../scripts/fault.mjs";
+import { LABELS, RULES } from "../scripts/form.mjs";
 import { GitHub } from "../scripts/github.mjs";
+import { KINDS } from "../scripts/kinds.mjs";
+import { STAGE_CELLS, STAGE_SIZE } from "./cells.mjs";
 
 export const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 export const text = (path) => readFileSync(here(path), "utf8");
@@ -47,6 +50,26 @@ export function png(w, h, { extra = [], depth = 8, rows } = {}) {
     chunk("IDAT", deflateSync(rows ?? Buffer.alloc((w * 4 + 1) * h))),
     chunk("IEND", Buffer.alloc(0)),
   ]);
+}
+
+const PAINT = [200, 120, 60, 255];
+
+/** A sheet of a stage with a rectangle in each cell, as far as it has to go, and then the ones that are
+ * given: `[x, y, w, h, color]`. */
+export function stageSheet(...more) {
+  const { w, h } = STAGE_SIZE;
+  const rows = Buffer.alloc((w * 4 + 1) * h);
+  const each = Object.values(STAGE_CELLS).map(({ x, y, w, h, to = "" }) => {
+    const [left, top, right, bottom] = ["left", "top", "right", "bottom"].map((side) =>
+      to === "all" || to.includes(side) ? 0 : 20,
+    );
+    return [x + left, y + top, w - left - right, h - top - bottom];
+  });
+  for (const [x, y, wide, high, color = PAINT] of [...each, ...more]) {
+    const line = Buffer.alloc(wide * 4, Buffer.from(color));
+    for (let i = y; i < y + high; i++) line.copy(rows, i * (w * 4 + 1) + 1 + x * 4);
+  }
+  return png(w, h, { rows });
 }
 
 /** The pixels of a PNG of 8 bits with transparency. */
@@ -89,24 +112,23 @@ export const ADDRESS =
   "https://github.com/user-attachments/assets/0b8e0c51-3c3f-4b6e-9c55-6b1f8a4f2d10";
 export const DATA = text("../characters/xolo/character.json");
 
-/** The body of an issue as GitHub writes it from the form. */
+/** The body of an issue as GitHub writes it from the form of a kind. */
 export function body({
+  kind = "character",
   name = "Luna",
   author = "Ana",
   data = DATA.trim(),
   sheet = `<img width="2048" height="1280" alt="sheet" src="${ADDRESS}" />`,
-  rules = RULES.map((rule) => `- [X] ${rule}`).join("\n"),
+  rules = RULES[kind].map((rule) => `- [X] ${rule}`).join("\n"),
 } = {}) {
-  return [
-    [LABELS.name, name],
-    [LABELS.author, author],
-    [LABELS.data, `\`\`\`json\n${data}\n\`\`\``],
-    [LABELS.sheet, sheet],
-    [LABELS.rules, rules],
-  ]
-    .map(([label, value]) => `### ${label}\n\n${value}`)
+  const written = { name, author, data: `\`\`\`json\n${data}\n\`\`\``, sheet, rules };
+  return Object.entries(LABELS[kind])
+    .map(([field, label]) => `### ${label}\n\n${written[field]}`)
     .join("\n\n");
 }
+/** The fields of a stage, and where its sheet is. */
+export const STAGE_SHEET = ADDRESS.replace("0b8e", "1c9f");
+export const STAGE = { kind: "stage", name: "Arrecife", sheet: `![sheet](${STAGE_SHEET})` };
 
 export const ANA = { id: 7, login: "ana" };
 export const BLAS = { id: 8, login: "blas" };
@@ -149,11 +171,24 @@ export function character(name = "Luna", author = "Ana") {
   };
 }
 
-/** What a character is in the list. */
+/** And for a stage, whose small one is half of the other. */
+export const SMALL_STAGE = png(32, 32);
+export function stage(name = "Arrecife", author = "Ana") {
+  const box = { x: 0, y: 2, w: 32, h: 16 };
+  const pieces = Object.fromEntries(PIECES.stage.map((one) => [one, box]));
+  return { name, author, license: "CC-BY-4.0", pieces };
+}
+
+const sums = (bytes) => ({ bytes: bytes.length, sha256: sha256(bytes) });
+/** What a character is in its list. */
 export function entry(name, author) {
   const { author: who, license, ...data } = character(name, author);
-  const small = SMALL.toString("base64");
-  return { author: who, license, bytes: CLEAN.length, sha256: sha256(CLEAN), small, data };
+  return { author: who, license, ...sums(CLEAN), small: SMALL.toString("base64"), data };
+}
+/** And a stage in the other one. */
+export function stageEntry(name, author) {
+  const { author: who, license, ...data } = stage(name, author);
+  return { author: who, license, ...sums(CLEAN), small: sums(SMALL_STAGE), data };
 }
 
 export const KARAOKE = [process.execPath, here("fakes/ymd-karaoke.mjs")];
@@ -224,6 +259,13 @@ export async function github(t, { issues = [], comments = [] } = {}) {
 
 // ---- the gallery
 
+/** The lists of a gallery, with what is given of each kind. */
+export const lists = (some = {}) => ({
+  character: KINDS.character.list.EMPTY,
+  stage: KINDS.stage.list.EMPTY,
+  ...some,
+});
+
 export const git = (cwd, ...args) => {
   const run = spawnSync("git", args, { cwd, encoding: "utf8", maxBuffer: 1 << 26 });
   if (run.status !== 0) throw new Error(run.stderr);
@@ -253,7 +295,8 @@ export function gallery(t) {
   // As GitHub is.
   git(remote, "config", "uploadpack.allowFilter", "true");
   git(remote, "config", "uploadpack.allowAnySHA1InWant", "true");
-  const list = () => JSON.parse(JSON.parse(git(remote, "show", "gallery:gallery.json")).list);
+  const list = (file = "gallery.json") =>
+    JSON.parse(JSON.parse(git(remote, "show", `gallery:${file}`)).list);
   const paths = () =>
     git(remote, "ls-tree", "-r", "--name-only", "gallery").trim().split("\n").toSorted();
   const commits = () => git(remote, "log", "--format=%s", "gallery").trim().split("\n");

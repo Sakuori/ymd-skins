@@ -2,13 +2,15 @@
 
 <h1>ymd-skins</h1>
 
-<p><strong>Los personajes que la gente dibuja para el karaoke de ymd.</strong><br>Cada uno es un dibujo y unos puntos: no trae código ni da ventaja.</p>
+<p><strong>Los personajes y los escenarios que la gente dibuja para el karaoke de ymd.</strong><br>Cada uno es un dibujo con sus piezas: no trae código ni da ventaja.</p>
 
 [![Licencia de los dibujos: CC BY 4.0](https://img.shields.io/badge/dibujos-CC%20BY%204.0-orange.svg)](https://creativecommons.org/licenses/by/4.0/deed.es)
 [![Licencia de los scripts: MIT](https://img.shields.io/badge/scripts-MIT-blue.svg)](LICENSE)
 
-[**Enviar el tuyo**](https://github.com/Sakuori/ymd-skins/issues/new?template=character.yml) ·
-[Hacer uno](#hacer-uno) ·
+[**Enviar un personaje**](https://github.com/Sakuori/ymd-skins/issues/new?template=character.yml) ·
+[**Enviar un escenario**](https://github.com/Sakuori/ymd-skins/issues/new?template=stage.yml) ·
+[Hacer un personaje](#hacer-un-personaje) ·
+[Hacer un escenario](#hacer-un-escenario) ·
 [Reglas](RULES.md#reglas) ·
 [English](README.md) ·
 [ymd](https://github.com/Sakuori/ymd)
@@ -17,9 +19,9 @@
 
 </div>
 
-Son los personajes de **Ver más**, en el Karaoke de [ymd](https://github.com/Sakuori/ymd). Cualquiera puede enviar uno. Un programa lo revisa, una persona mira el dibujo, y entonces todos lo pueden descargar.
+Son los personajes y los escenarios de **Ver más**, en el Karaoke de [ymd](https://github.com/Sakuori/ymd). Cualquiera puede enviar uno. Un programa lo revisa, una persona mira el dibujo, y entonces todos lo pueden descargar.
 
-## Hacer uno
+## Hacer un personaje
 
 1. En ymd, abre los personajes antes de cantar, pulsa **Crear el mío** y luego **Guardar plantilla**. Tendrás una carpeta con una hoja, una guía y los datos.
 2. Pinta `sheet.png` en cualquier editor de imágenes, con `guide.png` en la capa de abajo. Oculta la guía antes de guardar.
@@ -28,7 +30,7 @@ Son los personajes de **Ver más**, en el Karaoke de [ymd](https://github.com/Sa
 
 La respuesta llega en la misma página, en unos minutos. Si hay que cambiar algo, edita tu propuesta y se revisa otra vez. Para enviar otra versión más adelante, usa el mismo nombre desde la misma cuenta. Con otro nombre es otro personaje.
 
-## La hoja
+### La hoja
 
 ![La guía: ocho casillas con un muñeco gris, y una cruz donde gira cada pieza](guide/guide.png)
 
@@ -47,7 +49,7 @@ La respuesta llega en la misma página, en unos minutos. Si hay que cambiar algo
 
 ymd dibuja los ojos y la boca, para que todos puedan parpadear y cantar. Si la otra pierna o el otro brazo van vacíos, se usa el primero en espejo.
 
-## Los datos
+### Los datos
 
 `character.json` tiene el nombre, el autor y los colores de la cara. El de [Xolo](characters/xolo/character.json) es un buen ejemplo, junto a [su hoja](characters/xolo/sheet.png).
 
@@ -66,6 +68,38 @@ Si tu personaje no tiene la forma del muñeco, di dónde está cada cosa en `poi
 
 `R` es el lado del micrófono, a la derecha de quien mira.
 
+## Hacer un escenario
+
+1. En ymd, abre **Escenarios** antes de cantar, pulsa **Crear el mío** y luego **Guardar plantilla**. Tendrás una carpeta con una hoja, su guía y `stage.json`.
+2. Pinta `sheet.png` con `guide.png` en la capa de abajo. Oculta la guía antes de guardar.
+3. Escribe el nombre del escenario y el tuyo en `stage.json`. No hay nada más que escribir: las luces son las de ymd en todos los escenarios.
+4. Pulsa **Probar mi carpeta**. Alguien canta al momento en tu escenario, y si algo está mal ymd te dice qué pieza es.
+5. Pulsa **Enviar a la galería**. El formulario se abre con los dos nombres, y solo tienes que arrastrar la hoja.
+
+Lo demás es igual que con un personaje. Cada propuesta es para una sola cosa: para enviar un personaje y un escenario, abre dos, una después de la otra.
+
+### La hoja de un escenario
+
+![La guía: once casillas con un ejemplo gris, y una línea roja en cada borde al que llega la pintura](guide/stage.png)
+
+`sheet.png` es un PNG de 2560×1600, sin animación, de 8 bits por color y 8 MB como mucho. Hacen falta las once piezas. De lo que va a los dos lados solo se pinta el izquierdo: el derecho es su espejo.
+
+| Pieza          | Casilla (x, y, ancho, alto)               | La pintura llega a                 | Cómo se pinta                                                       |
+| -------------- | ----------------------------------------- | ---------------------------------- | ------------------------------------------------------------------- |
+| Cielo          | 0, 0, 1600, 900                           | Toda la casilla, sin transparencia | El fondo, de lado a lado                                            |
+| Telón          | 1600, 0, 720, 900                         | Toda la casilla, sin transparencia | La mitad izquierda. Su borde derecho es el centro del escenario     |
+| Lado           | 0, 900, 160, 700                          | Izquierda y abajo                  | Una columna, o el telón recogido. La cenefa tapa su parte de arriba |
+| Lo que florece | 160, 900, 1040, 700                       | Izquierda y abajo                  | La mitad izquierda de lo que sube cuando alguien va muy bien        |
+| Rama           | 1200, 900, 800, 400                       | Ningún borde                       | Entra por la izquierda                                              |
+| Cenefa         | 1200, 1300, 400, 300                      | Izquierda, arriba y derecha        | Se repite: el final sigue en el principio                           |
+| Suelo          | 1600, 1300, 400, 300                      | Izquierda, abajo y derecha         | También se repite                                                   |
+| Farol 1 y 2    | 2320, 0, 240, 450 y 2320, 450, 240, 450   | Ningún borde                       | Cuelgan del centro de su borde de arriba                            |
+| Pétalo 1 y 2   | 2000, 900, 280, 350 y 2280, 900, 280, 350 | Ningún borde                       | Lo que cae cuando florece: un pétalo, una concha, una hoja          |
+
+Llegar a un borde es tener pintura en alguno de sus últimos 4 píxeles. Donde dice ningún borde, deja esos 4 píxeles vacíos, para que nada salga cortado. En el rectángulo 2000, 1250, 560, 350 no se pinta nada.
+
+Antes de enviarlo, pon la cenefa al lado de sí misma, y el suelo también: ningún programa mira si sus extremos encajan, y quien cuida la galería sí.
+
 ## Qué pasa con una propuesta
 
 1. Una tarea sin permisos descarga la hoja, la revisa y la pinta de nuevo desde sus píxeles. Nada más de tu archivo sigue adelante.
@@ -77,7 +111,7 @@ Todo está en [`.github/workflows`](.github/workflows) y [`scripts`](scripts), s
 
 ## Reportar uno
 
-Usa **Reportar** en la ficha del personaje en ymd, o [este formulario](https://github.com/Sakuori/ymd-skins/issues/new?template=report.yml).
+Usa **Reportar** en su ficha en ymd, o [este formulario](https://github.com/Sakuori/ymd-skins/issues/new?template=report.yml).
 
 ## Licencia
 

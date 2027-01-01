@@ -7,8 +7,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { markOf } from "../scripts/form.mjs";
+import { KINDS } from "../scripts/kinds.mjs";
 import { codeOf, sumsOf } from "../scripts/reviewed.mjs";
-import { ADDRESS, CLEAN, SMALL, character } from "./support.mjs";
+import { ADDRESS, CLEAN, SMALL, SMALL_STAGE, STAGE, character, stage } from "./support.mjs";
 import { folder, git, github, here, proposal, text } from "./support.mjs";
 
 const { MINISIGN } = process.env;
@@ -53,13 +54,30 @@ function given(workflow, script) {
   return [...step.matchAll(/^ {10}([A-Z_]+): /gm)].map((one) => one[1]);
 }
 
+/** A proposal of each kind, and what its review leaves. */
+const SENT = [
+  {
+    kind: KINDS.character,
+    issue: proposal(12),
+    left: [CLEAN, SMALL, JSON.stringify(character())],
+    id: "luna-12",
+    place: "luna-12/1",
+  },
+  {
+    kind: KINDS.stage,
+    issue: proposal(31, STAGE),
+    left: [CLEAN, SMALL_STAGE, JSON.stringify(stage())],
+    id: "arrecife-31",
+    place: "stages/arrecife-31/1",
+  },
+];
+
 test(
-  "a proposal goes from its answer to the gallery, and out of it",
+  "a proposal of each kind goes from its answer to the gallery, and out of it",
   { skip: !MINISIGN && "there is no MINISIGN: check.yml has it" },
   async (t) => {
     const at = checkedOut(t);
-    const issue = proposal(12);
-    const { api, comments } = await github(t, { issues: [issue] });
+    const { api, comments } = await github(t, { issues: SENT.map((one) => one.issue) });
 
     // The key of this test, and the gallery.
     const [key, pub] = [join(at, "key"), join(at, "gallery.pub")];
@@ -70,16 +88,7 @@ test(
     git(remote, "config", "uploadpack.allowFilter", "true");
     git(remote, "config", "uploadpack.allowAnySHA1InWant", "true");
 
-    const reviewed = join(at, "reviewed");
-    mkdirSync(reviewed);
-    writeFileSync(join(reviewed, "sheet.png"), CLEAN);
-    writeFileSync(join(reviewed, "small.png"), SMALL);
-    writeFileSync(join(reviewed, "character.json"), JSON.stringify(character()));
-    const said = { ok: true, body: markOf(issue.body), name: "Luna", author: "Ana" };
-    const result = { ...said, address: ADDRESS, files: sumsOf(reviewed) };
-
     const [event, output] = [join(at, "event.json"), join(at, "output")];
-    writeFileSync(event, JSON.stringify({ issue }));
     const { PATH, SystemRoot = "" } = process.env;
     const always = {
       PATH,
@@ -98,7 +107,6 @@ test(
       GALLERY_KEY_PASSWORD: "one two",
       GITHUB_TOKEN: "a-token",
       MINISIGN,
-      RESULT: JSON.stringify(result),
     };
     const call = async (workflow, script, more = {}, ...args) => {
       writeFileSync(output, "");
@@ -114,23 +122,41 @@ test(
       assert.equal(status, 0, log);
       return readFileSync(output, "utf8");
     };
-    const list = () => JSON.parse(JSON.parse(git(remote, "show", "gallery:gallery.json")).list);
+    const listOf = ({ name, file, list }) => {
+      const { list: written } = JSON.parse(git(remote, "show", `gallery:${file}`));
+      const read = list.readList(written);
+      return [read.number, list.of(read).map((one) => `${name} ${one.id}`), read.withdrawn];
+    };
 
-    const page = join(at, "character.html");
-    await call("propose.yml", "show.mjs", {}, reviewed, page);
-    const code = codeOf(result, "77");
-    assert(readFileSync(page, "utf8").includes(`<b><code>${code}</code></b>`));
-    const answered = await call("propose.yml", "answer.mjs", { PAGE: "5" });
-    assert.equal(answered, `ready=true\ncode=${code}\nplace=luna-12/1\n`);
-    assert.match(comments[0].body, /All in order/);
-    const accepted = { CODE: code, PLACE: "luna-12/1" };
-    const published = await call("propose.yml", "publish.mjs", accepted, reviewed);
-    assert.equal(published, "id=luna-12\nversion=1\n");
-    await call("propose.yml", "close.mjs", { ID: "luna-12", VERSION: "1" });
-    assert.equal(issue.state, "closed");
+    for (const { kind, issue, left, id, place } of SENT) {
+      const reviewed = join(at, `reviewed-${kind.name}`);
+      mkdirSync(reviewed);
+      kind.files.forEach((file, i) => writeFileSync(join(reviewed, file), left[i]));
+      const { name, author } = JSON.parse(left[2]);
+      const said = { ok: true, kind: kind.name, body: markOf(issue.body), name, author };
+      const result = { ...said, address: ADDRESS, files: sumsOf(reviewed, kind) };
+      const RESULT = JSON.stringify(result);
+      writeFileSync(event, JSON.stringify({ issue }));
+
+      const page = join(at, "page.html");
+      await call("propose.yml", "show.mjs", { RESULT }, reviewed, page);
+      const code = codeOf(result, "77");
+      assert(readFileSync(page, "utf8").includes(`<b><code>${code}</code></b>`));
+      const answered = await call("propose.yml", "answer.mjs", { RESULT, PAGE: "5" });
+      assert.equal(answered, `ready=true\ncode=${code}\nplace=${place}\n`);
+      assert.match(comments[0].body, /All in order/);
+      const accepted = { RESULT, CODE: code, PLACE: place };
+      const published = await call("propose.yml", "publish.mjs", accepted, reviewed);
+      assert.equal(published, `id=${id}\nversion=1\n`);
+      await call("propose.yml", "close.mjs", { ID: id, VERSION: "1" });
+      assert.equal(issue.state, "closed");
+    }
+    const { character: luna, stage: reef } = KINDS;
     await call("withdraw.yml", "withdraw.mjs", { ID: "" });
-    assert.deepEqual([list().number, list().characters.length], [2, 1]);
-    await call("withdraw.yml", "withdraw.mjs", { ID: "luna-12" });
-    assert.deepEqual([list().number, list().withdrawn], [3, ["luna-12"]]);
+    assert.deepEqual(listOf(luna), [2, ["character luna-12"], []]);
+    assert.deepEqual(listOf(reef), [2, ["stage arrecife-31"], []]);
+    await call("withdraw.yml", "withdraw.mjs", { ID: "arrecife-31" });
+    assert.deepEqual(listOf(luna), [2, ["character luna-12"], []]);
+    assert.deepEqual(listOf(reef), [3, [], ["arrecife-31"]]);
   },
 );

@@ -5,14 +5,19 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { sha256 } from "../scripts/download.mjs";
 import { markOf } from "../scripts/form.mjs";
+import { KINDS } from "../scripts/kinds.mjs";
 import { readChecked, readFolder, readResult } from "../scripts/reviewed.mjs";
 import { review } from "../scripts/review.mjs";
 import { hand, need } from "../scripts/run.mjs";
+import { NO_KARAOKE, NO_STAGES } from "./real.mjs";
 import { ADDRESS, CLEAN, DATA, KARAOKE, SMALL } from "./support.mjs";
+import { SMALL_STAGE, STAGE, STAGE_SHEET, stageSheet } from "./support.mjs";
 import { files, folder, here, pixels, png, proposal } from "./support.mjs";
-import { CELLS } from "./cells.mjs";
+import { CELLS, STAGE_CELLS } from "./cells.mjs";
 
+const CHARACTER = KINDS.character;
 const SHEET = png(2048, 1280);
+const STAGE_PNG = png(2560, 1600);
 
 /** Reviews a proposal with that sheet, and gives also what was left. */
 async function reviewed(
@@ -21,7 +26,7 @@ async function reviewed(
   sheet = SHEET,
   { out = join(folder(t), "reviewed"), ...options } = {},
 ) {
-  const { fetch, asked } = await files(t, { [ADDRESS]: sheet });
+  const { fetch, asked } = await files(t, { [ADDRESS]: sheet, [STAGE_SHEET]: sheet });
   const program = { command: KARAOKE, fetch, ...options };
   const result = await review(proposal(12, fields), out, program);
   return { result, asked, out, left: existsSync(out) ? readdirSync(out) : [] };
@@ -31,6 +36,7 @@ test("a good proposal leaves the clean files and their sums", async (t) => {
   const { result, out } = await reviewed(t);
   assert.deepEqual(result, {
     ok: true,
+    kind: "character",
     body: markOf(proposal(12).body),
     name: "Luna",
     author: "Ana",
@@ -43,7 +49,7 @@ test("a good proposal leaves the clean files and their sums", async (t) => {
   });
   // The next jobs read it as it was.
   assert.deepEqual(readResult(JSON.stringify(result)), result);
-  assert.equal(readFolder(out).character.data.name, "Luna");
+  assert.equal(readFolder(out, CHARACTER).drawing.data.name, "Luna");
 });
 
 test("a bad proposal says why, and leaves nothing", async (t) => {
@@ -61,10 +67,61 @@ test("a bad proposal says why, and leaves nothing", async (t) => {
     [{ name: "Sin brazo" }, SHEET, "empty", "armR"],
   ]) {
     const { result, left, asked } = await reviewed(t, fields, sheet);
-    assert.deepEqual(result, { ok: false, why, ...(piece && { piece }) });
+    assert.deepEqual(result, { ok: false, kind: "character", why, ...(piece && { piece }) });
     assert.deepEqual(left, []);
     assert.equal(asked.length, ["format", "size", "empty"].includes(why) ? 1 : 0);
     assert.deepEqual(readResult(JSON.stringify(result)), result);
+  }
+});
+
+test("a good stage leaves its clean files, and a bad one says why", async (t) => {
+  const { result, out } = await reviewed(t, STAGE, STAGE_PNG);
+  assert.deepEqual(result, {
+    ok: true,
+    kind: "stage",
+    body: markOf(proposal(12, STAGE).body),
+    name: "Arrecife",
+    author: "Ana",
+    address: STAGE_SHEET,
+    files: {
+      "sheet.png": { bytes: CLEAN.length, sha256: sha256(CLEAN) },
+      "small.png": { bytes: SMALL_STAGE.length, sha256: sha256(SMALL_STAGE) },
+      "stage.json": result.files["stage.json"],
+    },
+  });
+  assert.deepEqual(readResult(JSON.stringify(result)), result);
+  assert.equal(readChecked(out, result).drawing.data.name, "Arrecife");
+  // The same files are not a character.
+  assert.throws(() => readFolder(out, CHARACTER), /other files/);
+
+  for (const [fields, sheet, why, piece] of [
+    [{ sheet: "" }, STAGE_PNG, "sheet"],
+    [{ rules: "" }, STAGE_PNG, "rules"],
+    [{ name: "" }, STAGE_PNG, "text"],
+    [{}, Buffer.from("<svg/>"), "format"],
+    [{}, SHEET, "size"],
+    [{}, Buffer.alloc(8 * 1024 * 1024 + 1), "size"],
+    [{ name: "Con un hueco" }, STAGE_PNG, "gap", "sky"],
+  ]) {
+    const { result, left } = await reviewed(t, { ...STAGE, ...fields }, sheet);
+    assert.deepEqual(result, { ok: false, kind: "stage", why, ...(piece && { piece }) });
+    assert.deepEqual(left, []);
+    assert.deepEqual(readResult(JSON.stringify(result)), result);
+  }
+  // A small one that is not half of it would put its pieces in another place.
+  const other = reviewed(t, { ...STAGE, name: "Otra miniatura" }, STAGE_PNG);
+  await assert.rejects(other, /not half/);
+});
+
+test("one with the two forms, or with none, is not reviewed", async (t) => {
+  const [one, other] = [proposal(12).body, proposal(12, STAGE).body];
+  for (const body of [`${one}\n\n${other}`, `${other}\n\n${one}`, "### Nombre · Name\n\nLuna"]) {
+    const { fetch, asked } = await files(t, {});
+    const out = join(folder(t), "reviewed");
+    const result = await review({ ...proposal(12), body }, out, { command: KARAOKE, fetch });
+    assert.deepEqual(result, { ok: false, why: "form" });
+    assert.deepEqual(readResult(JSON.stringify(result)), result);
+    assert.deepEqual([asked, existsSync(out)], [[], false]);
   }
 });
 
@@ -86,14 +143,17 @@ test("what is left is looked at again before anybody uses it", async (t) => {
   assert.equal(readChecked(out, result).small.w, 16);
   // It is inside its limit of weight, and is as large as a sheet.
   writeFileSync(join(out, "small.png"), png(1024, 1024));
-  assert.throws(() => readFolder(out), /wrong size/);
+  assert.throws(() => readFolder(out, CHARACTER), /wrong size/);
   writeFileSync(join(out, "small.png"), Buffer.alloc(300_001));
-  assert.throws(() => readFolder(out), /heavy/);
+  assert.throws(() => readFolder(out, CHARACTER), /heavy/);
   writeFileSync(join(out, "small.png"), png(16, 17));
   assert.throws(() => readChecked(out, result), /not the ones that were reviewed/);
   writeFileSync(join(out, "small.png"), SMALL);
   assert.throws(() => readChecked(out, { ...result, author: "Blas" }), /not the ones/);
-  assert.throws(() => readChecked(out, { ok: false, why: "data" }), /not accepted/);
+  assert.throws(
+    () => readChecked(out, { ok: false, kind: "character", why: "data" }),
+    /not accepted/,
+  );
 });
 
 test("the program that opens the drawing sees nothing of the job", async (t) => {
@@ -119,7 +179,10 @@ test("nothing of a proposal is taken as an order", async (t) => {
     });
     assert.equal(run.status, 0, run.stderr);
     assert.equal(run.stdout, "Wrong: data \n");
-    assert.equal(readFileSync(output, "utf8"), 'ok=false\nresult={"ok":false,"why":"data"}\n');
+    assert.equal(
+      readFileSync(output, "utf8"),
+      'ok=false\nresult={"ok":false,"kind":"character","why":"data"}\n',
+    );
     assert.deepEqual(readdirSync(at).toSorted(), ["event.json", "output"]);
   }
 });
@@ -147,7 +210,7 @@ test("the log has no orders for GitHub", () => {
 
 test(
   "the real ymd-karaoke says what is wrong with the words that are known here",
-  { skip: !process.env.YMD_KARAOKE && "there is no YMD_KARAOKE: check.yml has it" },
+  { skip: NO_KARAOKE },
   async (t) => {
     const xolo = readFileSync(here("../characters/xolo/sheet.png"));
     const { w, h, rgba } = pixels(xolo);
@@ -180,7 +243,7 @@ test(
       [changed({ points: { mic: [1000, 1100] } }), xolo, "point", "foreR"],
     ]) {
       const { result, left } = await reviewed(t, fields, sheet, options);
-      assert.deepEqual(result, { ok: false, why, ...(piece && { piece }) });
+      assert.deepEqual(result, { ok: false, kind: "character", why, ...(piece && { piece }) });
       assert.deepEqual(left, []);
     }
 
@@ -194,7 +257,40 @@ test(
     ]) {
       const { result, out } = await reviewed(t, fields, sheet, options);
       assert.deepEqual([result.ok, result.name, result.author], [true, "Luna", "Ana"]);
-      assert.equal(readFolder(out).character.data.name, "Luna");
+      assert.equal(readFolder(out, CHARACTER).drawing.data.name, "Luna");
     }
+  },
+);
+
+test(
+  "the real ymd-karaoke says what is wrong in a stage with the words that are known here",
+  { skip: NO_STAGES },
+  async (t) => {
+    const options = { command: [process.env.YMD_KARAOKE] };
+    const { sky, side, floor, lampA, branch } = STAGE_CELLS;
+    const CLEAR = [0, 0, 0, 0];
+    for (const [sheet, why, piece] of [
+      [stageSheet([700, 300, 9, 9, CLEAR]), "gap", "sky"],
+      [stageSheet([side.x, side.y, 9, side.h, CLEAR]), "gap", "side"],
+      [stageSheet([floor.x, floor.y, floor.w, floor.h, CLEAR]), "empty", "floor"],
+      [stageSheet([branch.x, branch.y + 50, 30, 9]), "edge", "branch"],
+      [stageSheet([2100, 1300, 9, 9]), "outside"],
+      [png(2560, 1601), "size"],
+      [stageSheet().subarray(0, -40), "format"],
+    ]) {
+      const { result, left } = await reviewed(t, STAGE, sheet, options);
+      assert.deepEqual(result, { ok: false, kind: "stage", why, ...(piece && { piece }) });
+      assert.deepEqual(left, []);
+    }
+
+    const { result, out } = await reviewed(t, STAGE, stageSheet(), options);
+    assert.deepEqual([result.ok, result.name, result.author], [true, "Arrecife", "Ana"]);
+    const { sheet, small, drawing } = readChecked(out, result);
+    assert.deepEqual([small.w * 2, small.h * 2], [sheet.w, sheet.h]);
+    const { pieces } = drawing.data;
+    assert.deepEqual([pieces.sky.w, pieces.sky.h], [1060, 596]);
+    // The others are half of what is painted, and what reaches a side keeps it.
+    assert.deepEqual([pieces.floor.w, pieces.side.w], [floor.w / 2, side.w / 2]);
+    assert(pieces.lampA.w < lampA.w / 2 && sky.w > pieces.sky.w);
   },
 );

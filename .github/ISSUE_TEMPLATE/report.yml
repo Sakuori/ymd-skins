@@ -1,5 +1,5 @@
 name: Reportar · Report
-description: Algo va mal con un personaje de la galería · Something is wrong with a character of the gallery
+description: Algo va mal con un personaje o un escenario de la galería · Something is wrong with a character or a stage of the gallery
 title: "Reporte: "
 labels: [report]
 body:
@@ -9,10 +9,11 @@ body:
         Lo que escribas aquí es público.
         _What you write here is public._
 
+  # The ymd that are out there fill it by this id, also for a stage.
   - type: input
     id: character
     attributes:
-      label: Personaje · Character
+      label: Personaje o escenario · Character or stage
       description: Su id, como `luna-12` · Its id, like `luna-12`
     validations:
       required: true
@@ -23,7 +24,7 @@ body:
       label: Qué pasa · What is wrong
       options:
         - El dibujo es de otra persona · The drawing belongs to somebody else
-        - Es un personaje conocido, una persona real o una marca · It is a known character, a real person or a brand
+        - Es un personaje o un lugar conocido, una persona real o una marca · It is a known character or place, a real person or a brand
         - Es ofensivo · It is offensive
         - Se ve mal en ymd · It looks wrong in ymd
     validations:

@@ -4,11 +4,11 @@ import { answer } from "../scripts/answer.mjs";
 import { close } from "../scripts/close.mjs";
 import { markOf } from "../scripts/form.mjs";
 import { GitHub } from "../scripts/github.mjs";
-import { EMPTY, add } from "../scripts/list.mjs";
-import { ADDRESS, BLAS, entry, github, proposal, serve } from "./support.mjs";
+import { KINDS } from "../scripts/kinds.mjs";
+import { ADDRESS, BLAS, STAGE, entry, github, lists, proposal, serve } from "./support.mjs";
 
 const repository = "https://github.com/Sakuori/ymd-skins";
-const where = { repository, run: "77", page: "5", readList: async () => EMPTY };
+const where = { repository, run: "77", page: "5", readLists: async () => lists() };
 /** Whether it can be accepted. */
 const ready = async (issue, result, api, more) =>
   (await answer(issue, result, { ...where, github: api, ...more })) !== null;
@@ -16,13 +16,14 @@ const file = { bytes: 1000, sha256: "a".repeat(64) };
 const good = (name = "Luna") =>
   JSON.stringify({
     ok: true,
+    kind: "character",
     body: markOf(""),
     name,
     author: "Ana",
     address: ADDRESS,
     files: { "sheet.png": file, "small.png": file, "character.json": file },
   });
-const BAD = JSON.stringify({ ok: false, why: "empty", piece: "armR" });
+const BAD = JSON.stringify({ ok: false, kind: "character", why: "empty", piece: "armR" });
 
 test("no question counts on the connection of the one before", async (t) => {
   const seen = [];
@@ -88,8 +89,8 @@ test("a review that could not finish is told, and nothing is published", async (
   assert.match(comments[0].body, /could not finish/);
   // If the gallery can't be read, it is told and it also fails, for who keeps it.
   comments.length = 0;
-  const readList = () => Promise.reject(new Error("no gallery"));
-  await assert.rejects(ready(issue, good(), api, { readList }), /no gallery/);
+  const readLists = () => Promise.reject(new Error("no gallery"));
+  await assert.rejects(ready(issue, good(), api, { readLists }), /no gallery/);
   assert.match(comments[0].body, /could not finish/);
 });
 
@@ -120,16 +121,59 @@ test("the answer says what is accepted: its code, its page and its place", async
   }
   assert.equal(new Set(codes).size, 6);
 
-  const readList = async () => add(EMPTY, "luna-12", entry("Luna"));
+  const { EMPTY, add } = KINDS.character.list;
+  const readLists = async () => lists({ character: add(EMPTY, "luna-12", entry("Luna")) });
   assert.equal(
-    (await answer(issue, good(), { ...where, github: api, readList })).place,
+    (await answer(issue, good(), { ...where, github: api, readLists })).place,
     "luna-12/2",
   );
   assert.match(comments[0].body, /Replaces it with version 2/);
   // Its number already gave another one.
-  const renamed = await answer(issue, good("Sol"), { ...where, github: api, readList });
+  const renamed = await answer(issue, good("Sol"), { ...where, github: api, readLists });
   assert.equal(renamed, null);
   assert.match(comments[0].body, /already gave a character/);
+});
+
+test("a stage is answered as a stage, and is the one proposal of its author", async (t) => {
+  const [stage, character] = [proposal(31, STAGE), proposal(33)];
+  const { github: api, comments } = await github(t, { issues: [stage, character] });
+  const files = { "sheet.png": file, "small.png": file, "stage.json": file };
+  const result = { ...JSON.parse(good("Arrecife")), kind: "stage", files };
+  const said = await answer(stage, JSON.stringify(result), { ...where, github: api });
+  assert.equal(said.place, "stages/arrecife-31/1");
+  assert.match(comments[0].body, /Escenario nuevo · New stage: `arrecife-31`/);
+  assert.match(comments[0].body, /^\| Escenario · Stage \| <code>Arrecife<\/code> \|$/m);
+  assert.doesNotMatch(comments[0].body, /[Pp]ersonaje|[Cc]haracter/);
+  // The one that is open counts, of whatever kind it is.
+  assert.equal(await ready(character, good(), api), false);
+  assert.match(comments[0].body, /#31/);
+
+  for (const why of [
+    { why: "gap", piece: "sky" },
+    { why: "size" },
+    // Without knowing which one it was.
+    { kind: undefined, why: "form" },
+  ]) {
+    const wrong = JSON.stringify({ ok: false, kind: "stage", ...why });
+    assert.equal(await ready(stage, wrong, api), false);
+  }
+  const bad = JSON.stringify({ ok: false, kind: "stage", why: "gap", piece: "curtain" });
+  await ready(stage, bad, api);
+  assert.match(comments[0].body, /\*\*Telón\.\*\* Esta pieza no llega[^]+\*\*Curtain\.\*\*/);
+
+  // A piece or a file of the other kind, or a kind that there is not.
+  for (const strange of [
+    { ok: false, kind: "stage", why: "empty", piece: "armR" },
+    { ok: false, kind: "character", why: "gap", piece: "sky" },
+    { ok: false, why: "gap", piece: "sky" },
+    { ok: false, kind: "toString", why: "data" },
+    { ...result, kind: "character" },
+    { ...result, kind: "stages" },
+    { ...result, kind: undefined },
+    { ...result, files: { ...files, "small.png": { ...file, bytes: 100_001 } } },
+  ]) {
+    await assert.rejects(ready(stage, JSON.stringify(strange), api));
+  }
 });
 
 test("a result with something strange is not believed", async (t) => {

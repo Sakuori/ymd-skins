@@ -1,12 +1,12 @@
-// Changes what is published: reads the last list, makes the next one, signs it and puts it in its
-// branch, all at once or not at all.
+// Changes what is published: reads the last lists, makes the next ones, signs them and puts them in
+// their branch, all at once or not at all.
 import { existsSync, readFileSync } from "node:fs";
 import { Branch, Moved } from "./branch.mjs";
-import { EMPTY, pack, readList, unpack, writeList } from "./list.mjs";
+import { ALL, kindNamed } from "./kinds.mjs";
+import { pack, unpack } from "./list.mjs";
 import { need } from "./run.mjs";
 import { isOf, sign, verify } from "./sign.mjs";
 
-const FILE = "gallery.json";
 const TRIES = 5;
 const SECRETS = ["GALLERY_KEY", "GALLERY_KEY_PASSWORD", "GITHUB_TOKEN"];
 const KEY = new URL("../gallery.pub", import.meta.url);
@@ -33,7 +33,7 @@ export function ofThisJob() {
   return gallery;
 }
 
-/** The list that is published now. */
+/** The lists that are published now, each one by the name of its kind. */
 export function readGallery({ remote, token, publicKey, oldKey }) {
   const branch = new Branch(remote, token);
   try {
@@ -43,21 +43,25 @@ export function readGallery({ remote, token, publicKey, oldKey }) {
   }
 }
 
-/** `change` gets the last list, and gives the next one, what else changes in the branch and why.
- * Somebody can publish another one at the same time: then it is done again from the new list. */
+/** `change` gets the last lists, and gives the ones that change, what else changes in the branch and
+ * why. Somebody can publish another one at the same time: then it is done again from the new lists. */
 export async function changeGallery({ remote, token, publicKey, oldKey, ...keys }, change) {
   for (let left = TRIES; ; left--) {
     const branch = new Branch(remote, token);
     try {
       const last = readLast(branch, publicKey, oldKey);
-      const { list, files = {}, without, message } = await change(last);
-      const written = writeList(list);
-      const comment = `ymd-skins ${list.number}`;
-      const signature = sign(written, { ...keys, comment });
-      // With a wrong key in the environment, ymd would refuse what everybody else already has.
-      verify(written, signature, publicKey);
-      branch.commit(message, { ...files, [FILE]: pack(written, signature) }, { without });
-      return list;
+      const { lists, files, without, message } = await change(last);
+      const signed = {};
+      for (const [name, next] of Object.entries(lists)) {
+        const { file, list } = kindNamed(name);
+        const written = list.writeList(next);
+        const signature = sign(written, { ...keys, comment: `ymd-skins ${next.number}` });
+        // With a wrong key in the environment, ymd would refuse what everybody else already has.
+        verify(written, signature, publicKey);
+        signed[file] = pack(written, signature);
+      }
+      branch.commit(message, { ...files, ...signed }, { without });
+      return lists;
     } catch (error) {
       if (!(error instanceof Moved) || left <= 1) throw error;
     } finally {
@@ -68,10 +72,17 @@ export async function changeGallery({ remote, token, publicKey, oldKey, ...keys 
 
 /** Only a gallery that was signed is continued: what somebody else put in the branch is not. */
 function readLast(branch, publicKey, oldKey) {
-  const file = branch.read(FILE);
-  if (file === null) return EMPTY;
-  if (!publicKey) throw new Error("There is no gallery.pub: MAINTAINING.md says how to make it");
-  const { list, signature } = unpack(file);
-  verify(list, signature, oldKey && isOf(signature, oldKey) ? oldKey : publicKey);
-  return readList(list);
+  const there = branch.root();
+  const lists = ALL.map(({ name, file, list, holds }) => {
+    if (!there.includes(file)) {
+      // The first one is still to come. With drawings, somebody took the list away.
+      if (there.some(holds)) throw new Error(`There is no ${file}, and there are drawings of it`);
+      return [name, list.EMPTY];
+    }
+    if (!publicKey) throw new Error("There is no gallery.pub: MAINTAINING.md says how to make it");
+    const { list: written, signature } = unpack(branch.read(file));
+    verify(written, signature, oldKey && isOf(signature, oldKey) ? oldKey : publicKey);
+    return [name, list.readList(written)];
+  });
+  return Object.fromEntries(lists);
 }

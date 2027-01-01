@@ -1,6 +1,7 @@
-// The branch `gallery`, where ymd downloads from: gallery.json and `<id>/<version>.png`. Only its last
-// moment is fetched, without the drawings. What is there is never rewritten: if somebody got first,
-// the commit is refused and it is all done again.
+// The branch `gallery`, where ymd downloads from: gallery.json and `<id>/<version>.png`, and of the
+// stages stages.json, `stages/<id>/<version>.png` and `<version>-small.png`. Only its last moment is
+// fetched, without the drawings. What is there is never rewritten: if somebody got first, the commit is
+// refused and it is all done again.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -47,9 +48,15 @@ export class Branch {
     }
   }
 
-  /** The text of a file, or null if the branch is still to be made. */
+  /** The names of what is in its root: none if the branch is still to be made. */
+  root() {
+    if (!this.tip) return [];
+    return this.#git(["ls-tree", "--name-only", this.tip]).split("\n").filter(Boolean);
+  }
+
+  /** The text of a file that is there. */
   read(path) {
-    return this.tip ? this.#git(["cat-file", "blob", `${this.tip}:${path}`]) : null;
+    return this.#git(["cat-file", "blob", `${this.tip}:${path}`]);
   }
 
   /** Puts these files, by their path, and takes away a whole folder. */

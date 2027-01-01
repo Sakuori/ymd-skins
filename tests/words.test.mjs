@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Fault, WHYS, PIECES } from "../scripts/fault.mjs";
+import { KINDS } from "../scripts/kinds.mjs";
 import { quoted, slug } from "../scripts/text.mjs";
 import { good, wrong } from "../scripts/words.mjs";
 
@@ -26,7 +27,7 @@ test("what somebody wrote is only read", () => {
 
 test("the answer has nothing of the proposal without quoting", () => {
   const repository = "https://github.com/Sakuori/ymd-skins";
-  const place = { id: "luna-12", version: 1 };
+  const place = { kind: KINDS.character, id: "luna-12", version: 1 };
   const where = { repository, run: "77", page: "5", code: "0123456789ab", place };
   for (const name of STRANGE) {
     const answer = good({ name, author: name }, where);
@@ -42,13 +43,32 @@ test("the answer has nothing of the proposal without quoting", () => {
 test("each fault has its words", () => {
   assert.throws(() => new Fault("another"), /does not exist/);
   for (const why of WHYS) {
-    assert.match(wrong({ why }), /\S[^]+\n\n_\S/);
-    for (const piece of PIECES) assert(!wrong({ why, piece }).includes("undefined"));
+    // Without a kind, when that is what is wrong.
+    for (const kind of [undefined, ...Object.keys(PIECES)]) {
+      assert.match(wrong({ kind, why }), /\S[^]+\n\n_\S/);
+      for (const piece of PIECES[kind] ?? []) {
+        assert(!wrong({ kind, why, piece }).includes("undefined"));
+      }
+    }
   }
   assert.match(
-    wrong({ why: "empty", piece: "armR" }),
+    wrong({ kind: "character", why: "empty", piece: "armR" }),
     /Brazo del micrófono[^]+Arm of the microphone/,
   );
+});
+
+test("the nine faults of a stage are told with its measures and its pieces", () => {
+  const NINE = ["missing", "format", "size", "empty", "edge", "outside", "data", "text", "gap"];
+  const said = NINE.map((why) => wrong({ kind: "stage", why, piece: "petalB" }));
+  assert.equal(new Set(said).size, 9);
+  for (const text of said) {
+    assert.match(text, /^\*\*Pétalo 2\.\*\* [^]+\n\n_\*\*Petal 2\.\*\* /);
+    assert.doesNotMatch(text, /character\.json|1280|4 MB/);
+  }
+  assert.match(wrong({ kind: "stage", why: "size" }), /2560×1600 y pesar 8 MB/);
+  assert.match(wrong({ kind: "character", why: "size" }), /2048×1280 y pesar 4 MB/);
+  const names = PIECES.stage.map((piece) => wrong({ kind: "stage", why: "empty", piece }));
+  assert.equal(new Set(names).size, 11);
 });
 
 test("a name makes an id", () => {
@@ -60,7 +80,7 @@ test("a name makes an id", () => {
     ["../../etc", "etc"],
     ["Luna 2", "luna-2"],
   ]) {
-    assert.equal(slug(name, 30), id);
+    assert.equal(slug(name, 30, "character"), id);
   }
-  assert.equal(slug("a".repeat(5) + " " + "b".repeat(9), 6), "aaaaa");
+  assert.equal(slug("a".repeat(5) + " " + "b".repeat(9), 6, "character"), "aaaaa");
 });

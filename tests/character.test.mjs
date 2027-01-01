@@ -7,10 +7,10 @@ import { DATA, character, chunk, png } from "./support.mjs";
 
 const SHEET = { w: 64, h: 64 };
 const wrong = (data) =>
-  assert.throws(() => readWritten(data, "Luna", "Ana"), { why: "data" }, data);
+  assert.throws(() => readWritten({ data, name: "Luna", author: "Ana" }), { why: "data" }, data);
 
 test("the data that ymd writes are read, with the name and the author of the form", () => {
-  const read = readWritten(DATA, "Luna", "Ana");
+  const read = readWritten({ data: DATA, name: "Luna", author: "Ana" });
   assert.deepEqual(read, { ...JSON.parse(DATA), name: "Luna", author: "Ana" });
 });
 
